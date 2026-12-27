@@ -16,6 +16,8 @@
 
 Of the 2,692 normal photographs, fewer received a DR prediction from Cross-version than Balanced. Three more were labeled mild. For the most mild cases found among these options, keep the desktop 3.0 Mild review available. For fewer false mild calls with some loss of sensitivity, compare 3.1 Early review. Do not choose a grade according to which output looks most favourable.
 
+The retained original 224 classifier correctly graded 2,801 of 5,242 images (53.43%). The 2.1 RetinaMNIST classifier found 163 mild cases, but it labeled 1,210 normal photographs as mild and scored only 37.14% overall. We therefore retain it as a comparison option. The 3.1 mixture does not include the single-view originals.
+
 The [full CSV](docs/scores.csv) covers each dataset and earlier combined models. The [legacy replay](docs/legacy.csv) compares the remaining single-view originals. Older models may have seen development photos. The older 7,962-image comparison includes different EyePACS coverage. FDR26 follows a separate grading protocol. The portable figures here use prepared inputs before browser image resizing and its separate fundus check.
 
 ## Small regions
@@ -58,4 +60,4 @@ The optional exporter requires tf2onnx 1.18.0, ONNX 1.24.0 and ONNX Runtime 1.32
 
 ## Validation scope
 
-130 automated checks passed on Linux CPU. All four new modes produced grades on a public research photograph. Additional checks covered a duplicate bilateral upload, an unreadable JPEG, low resolution, a rejected second eye, transfer validation and high-resolution overlays. Chromium tests covered wide and mobile layouts, the magnifier, local model selection, both predictions, the tiled map, score download and clearing an image. No external requests were seen during that localhost exercise. Export checks used synthetic inputs for TensorFlow versus ONNX comparison. These checks do not establish prospective model performance, clinical safety, physical camera support or a clean Windows or Android installation.
+130 automated checks passed on Linux CPU. All four new modes produced grades on a public research photograph. Additional checks covered a duplicate bilateral upload, an unreadable JPEG, low resolution, a rejected second eye, transfer validation and high-resolution overlays. Chromium tests covered wide and mobile layouts, the magnifier, local model selection, both predictions, the tiled map, score download and clearing an image. No external requests were seen during that localhost exercise. Export checks used synthetic inputs for TensorFlow versus ONNX comparison. A fresh source checkout with the private pack passed all 130 checks again. The browser also rejected missing or wrong-size model files and a blank image. These checks do not establish prospective model performance, clinical safety, physical camera support or a clean Windows or Android installation.
