@@ -10,7 +10,13 @@ The public interface lives in `docs/`. Publish from **main → /docs** in Settin
 
 The public dashboard and benchmarks need no model files. To analyze an authorized de-identified photo, open **Analyze** and choose both **grade.onnx** and **detail.onnx** from the extracted private pack’s **browser-models** folder. Select an image and run the comparison. The browser verifies hashes and runs two portable classifiers in a worker. It can also display a separate red-spot preview on photographs with at least 768 pixels per side. No patient accounts or medical records are hosted here. Use only a trusted version of this app when selecting private files. Close the tab to release the models.
 
+## Streamlit Community Cloud
+
+Deploy `main` with `app.py` and the root `requirements.txt`. Python 3.14 is supported for this public entry point. Without the private desktop pack, it embeds the GitHub Pages lab and provides a direct link if the browser blocks embedding. No server-side TensorFlow, administrator setup, or patient database is required. Use the browser model selection instructions above. Keep the model pack and any local database off Community Cloud and GitHub.
+
 ## Run the complete desktop workstation
+
+The desktop launchers use `requirements-desktop.txt`, which includes the shared Streamlit pin and the original Python 3.12 machine learning dependencies. For a manual installation use `python -m pip install -r requirements-desktop.txt` in your Python 3.12 environment.
 
 1. Download the source and extract **RetinaAI-3.1-Private-Models.zip** beside **app.py**. This gives you **model/** and **browser-models/**. The pack is distributed separately to authorized users. Never move it into **docs/**.
 2. Install Python 3.12. Use **Start_RetinaAI.bat** on Windows or **bash start.sh** on Linux. The launchers check the private desktop files. Back up existing databases with their key before upgrading. Use an empty test database for demonstrations.
@@ -98,7 +104,7 @@ For VS Code, open the extracted RetinaAI folder. Run these commands from that fo
 
 ```powershell
 py -3.12 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-desktop.txt
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
@@ -108,7 +114,7 @@ On Linux with Python 3.12 run `bash start.sh`. For the remaining commands activa
 
 Inference, reports, the included fonts, the dashboard graphic and the district simulation run locally after installation. Select **Compact mode** to reduce preview resolution, skip U-Net and avoid the dashboard animation after sign-in. External services are disabled by default. Configured meeting links open only on request. Sending appointment reminders requires a separate, explicitly enabled command. A standard webcam requires suitable retinal imaging equipment.
 
-For an offline installation, use another machine with the same Python version, CPU architecture and OS. Download wheels with `python -m pip download --only-binary=:all: -r requirements.txt -d wheels`. Copy the wheels directory with the project and install inside a Python 3.12 environment with `python -m pip install --no-index --find-links wheels -r requirements.txt`. Training a new EfficientNet backbone uses ImageNet initialization and needs those weights cached or available. The ZIP contains the project and model weights, not a Python runtime or wheel cache.
+For an offline installation, use another machine with the same Python version, CPU architecture and OS. Download wheels with `python -m pip download --only-binary=:all: -r requirements-desktop.txt -d wheels`. Copy the wheels directory with the project and install inside a Python 3.12 environment with `python -m pip install --no-index --find-links wheels -r requirements-desktop.txt`. Training a new EfficientNet backbone uses ImageNet initialization and needs those weights cached or available. The ZIP contains the project and model weights, not a Python runtime or wheel cache.
 
 ## Access and storage
 

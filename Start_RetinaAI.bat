@@ -8,7 +8,7 @@ if not exist ".venv\Scripts\python.exe" (
 set "PY=.venv\Scripts\python.exe"
 "%PY%" -c "import streamlit, tensorflow, cv2, sqlcipher3, argon2, qrcode, uharfbuzz, cryptography, reportlab, plotly, sklearn,requests,pyarrow,xgboost,lightgbm; assert streamlit.__version__ == '1.68.0'" >nul 2>&1
 if errorlevel 1 (
-  "%PY%" -m pip install -r requirements.txt
+  "%PY%" -m pip install -r requirements-desktop.txt
   if errorlevel 1 goto :error
 )
 "%PY%" tools\verify_pack.py
