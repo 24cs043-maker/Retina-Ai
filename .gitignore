@@ -38,3 +38,17 @@ node_modules/
 *.parquet
 *.db-*
 *.onnx.tmp
+/model/
+/browser-models/
+*.onnx
+*.keras*
+*.h5
+*.ubj
+*.npz
+*.pt
+*.pth
+*.apk
+*.tflite
+*.safetensors
+*.pkl
+*.joblib

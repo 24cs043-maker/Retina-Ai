@@ -1,0 +1,158 @@
+# RetinaAI 3.1
+
+A research workspace for comparing diabetic retinopathy classifiers. **68.92% exact grading** on 5,242 internal images with the desktop Cross-version model. FDR26 agreement was 26.88%. The 90% goal remains unmet. Independent review is essential.
+
+[Read the comparison and limitations](RELEASE31.md) · [Download aggregate scores](docs/scores.csv) · [Training data credits](gpu/CREDITS.md)
+
+## Run on GitHub Pages
+
+The public interface lives in `docs/`. Publish from **main → /docs** in Settings → Pages. The interface works at a repository subpath. To preview it locally, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open http://127.0.0.1:8000.
+
+The public dashboard and benchmarks need no model files. To analyze an authorized de-identified photo, open **Analyze** and choose both **grade.onnx** and **detail.onnx** from the extracted private pack’s **browser-models** folder. Select an image and run the comparison. The browser verifies hashes and runs two portable classifiers in a worker. It can also display a separate red-spot preview on photographs with at least 768 pixels per side. No patient accounts or medical records are hosted here. Use only a trusted version of this app when selecting private files. Close the tab to release the models.
+
+## Run the complete desktop workstation
+
+1. Download the source and extract **RetinaAI-3.1-Private-Models.zip** beside **app.py**. This gives you **model/** and **browser-models/**. The pack is distributed separately to authorized users. Never move it into **docs/**.
+2. Install Python 3.12. Use **Start_RetinaAI.bat** on Windows or **bash start.sh** on Linux. The launchers check the private desktop files. Back up existing databases with their key before upgrading. Use an empty test database for demonstrations.
+3. Under **New screening → Model and explanations** choose **3.1 Cross-version** or **3.1 Early review** explicitly. Earlier options remain available. Turn off Compact mode and enable research vessel and lesion candidates, four views, candidate checks and patch comparison for the Recheck and Extended overlays.
+4. For a release check, run `python tools/verify_pack.py` and `python -m unittest discover -s tests -v` from an activated environment. Retraining instructions are in the release notes.
+
+The GitHub tree contains project source, runtime assets, aggregate reports and verification hashes. Model parameters are private. The Android companion is supplied as source. The public app uses a static frontend with ONNX Runtime Web. Streamlit remains local for authentication, records, audit, encrypted exchange, bilateral screening, PDF reports and full model comparison.
+
+## Earlier release documentation
+
+The sections below describe prior distributions with bundled models and refer to files in the separate private pack. Follow the 3.1 instructions above for this release.
+
+## RetinaAI 3.0
+
+A local Streamlit research workstation for diabetic retinopathy screening. The project keeps the seven original Keras files, the original patient and history foundations and the evaluation artifacts. The new interface groups the workflow by role. It contains no patient database, preset staff password or live clinical integration.
+
+**Non-commercial academic use only.** See model/studies/detail/NOTICE.md for the DDR attribution and share-alike terms. The supplied weights have no independently verified clinical performance. Use synthetic or authorized de-identified data. A low score, empty mask or missing image cannot exclude disease. Do not use these outputs to make clinical decisions.
+
+## Start here for 3.0
+
+- Read [2.9 versus 3.0](RELEASE30.md) for outcomes and [end-user validation](VALIDATION30.md) for checks and limitations. The 90% target remains unmet. This project is for academic research only.
+- Extract the entire ZIP into a new writable folder. Use Python 3.12. On Windows run **Start_RetinaAI.bat**. On Linux run **bash start.sh**. The initial dependency installation requires network access or a prepared package cache. Inference runs locally. Keep copies of the original databases and key together before any upgrade.
+- Open **New screening → Model and explanations → 3.0 Balanced** or **3.0 Mild review**. The original default remains available. Select a 3.0 mode explicitly. Both new modes request independent review for every prediction.
+- For detailed maps, turn off Compact mode and enable **Show research vessel and lesion candidates**. Leave the four-view, 2.6 and 3.0 checkboxes enabled. The shorter image side must have at least 768 pixels. Use the layer list to compare original, 3.0 patches and 3.0 Tiny review. The patch finder jumps to a selected candidate at 600% zoom. Use opacity to inspect the underlying photograph. Do not add the counts from different layers.
+- Open **Training results** for the matched cohorts and **Validation** for your own authorized de-identified CSV. See [CPU reproduction](REPRODUCE30.md) to retrain in a disposable copy. Pretrained models are bundled. No Colab account is needed.
+
+## Earlier 2.9 release
+
+See [2.8 versus 2.9](RELEASE29.md) for the five fixes, usage changes and comparable results. [Validation](VALIDATION29.md) covers the tested workflows, known limitations and reproduction commands. The trained model versions keep their original names.
+
+For a clean setup use Python 3.12 and follow the installation instructions below. To upgrade, close 2.8 and extract 2.9 into a new folder. Back up both encrypted databases and the matching key together. Test with copies using the storage settings below. Reuse your existing key for existing databases. The app adds a table and triggers for temporary consultation downloads when it opens the copy. Keep your original backup separate. Never include your key or database in a shared project ZIP.
+
+## Local CPU upgrade through 2.8
+
+Start with [COMPARISON.md](COMPARISON.md) for exact results. The best pooled accuracy was 70.59% and mild recall remains low. No GPU or Colab runtime is needed. The raw datasets are excluded. Keep the folder structure intact and install the updated requirements, including LightGBM and XGBoost.
+
+1. Open **New screening → Model and explanations** and select **2.8 Ensemble** for the pooled comparison or **2.8 Mild review** to inspect early-grade errors. The 2.5 specialist and 2.7 hierarchical grader are also selectable. The original 224 model remains the default. The technical and fundus checks still apply. New models flag every graded result as uncertain for independent review.
+2. For the 2.6 overlays, turn off **Compact mode**. Enable **Show research vessel and lesion candidates**, **Combine four views for red lesions · 2.4** and **Check and count lesion candidates · 2.6**. Use an authorized, high-resolution image with a shorter side of at least 768 pixels. The viewer shows lesion counts, the original layers and the new candidates. The area table uses the earlier standard masks.
+3. For the new graders, the optional occlusion map recomputes scores with different blocks hidden. The older neural graders retain their original explanation tools. For Python or MATLAB use the grader names `mild25`, `ordinal27`, `local28` or `early28` in the bridge.
+4. In **Training results**, inspect the exact grade, confusion matrix, mild errors and IDRiD or DDR lesion results. [REPRODUCE28.md](REPRODUCE28.md) describes the local methods and limitations.
+
+## Earlier combined models in 2.4
+
+The optional combined grader reached 69.32% exact five-grade accuracy on 7,962 test photographs, up from 65.96% for the strongest single grader on that data. It graded only 19 of 533 mild photographs correctly. The original default and all 16 Keras models are preserved. No Colab session, Google account or GPU is needed.
+
+1. In **New screening → Model and explanations**, choose **Combined 224 · 2.4 research**. Expand **Compare the three research graders** in the results. The Python bridge also accepts `fusion`.
+2. For red lesion overlays, turn off **Compact mode**, enable **Show research vessel and lesion candidates** and **Combine four views for red lesions · 2.4**. Use an authorized photo at least 768 pixels on its shorter side. Compare the separate 2.2, 2.3 and 2.4 layers. Four views take longer and can miss lesions that the earlier overlays found.
+3. Open **Training results** for per-dataset results, grade errors and lesion counts. See [RESULTS24.md](RESULTS24.md) for the evaluation and limitations. The 90% goal is still open.
+
+## Earlier 2.3 pilot
+
+- Start the app locally with the instructions below. A GPU and Google account are unnecessary for inference. All 15 earlier Keras files and the original default are preserved.
+- Open **Training results** to compare the CPU pilot with 2.2 Spatial on six datasets. Expand **Review errors by severity** to see mild cases and the confusion matrix. See [RESULTS23.md](RESULTS23.md) for the full comparison, the interrupted T4 run and limitations. The new weights came from the completed CPU experiment. No final GPU weights were recovered.
+- In **New screening → Model and explanations**, use **DDR pilot 224 · CPU research** for the new comparison. The Python bridge also accepts the grader name `pilot`.
+- For the additional lesion review layers, disable Compact mode and enable **Show research vessel and lesion candidates**. Use an authorized image with a shorter side of at least 768 pixels. Inspect each **2.3 small-region review** layer alongside the original and the 2.2 overlay. The review filters have mixed results and do not change the combined mask, grade or area estimates.
+- See [gpu/CREDITS.md](gpu/CREDITS.md) for data attribution and research-use conditions. The source manifests and scripts are included for reproducibility. The raw public data and user databases are excluded.
+
+## Earlier 2.2 models
+
+**The 90% exact five-grade accuracy target was not reached.** The new graders miss mild cases and generalize poorly to the external FDR26 collection. The study is for error analysis. Do not use it for diagnosis, triage or treatment decisions.
+
+1. Open **Training results** to compare the archived 2.1 Mixed grader with **Three-source** and **Spatial**. Review the confusion matrices, external results and false-positive counts. See **EXPERIMENTS22.md** for commands and exact benchmarks.
+2. Under **New screening**, select a consented test record and open **Model and explanations**. Select **Spatial 224 · research** or **Three-source 224 · research**. Both combine two orientations. Explanations show the original orientation. The original model remains selected by default.
+3. Turn off Compact mode and enable the 2.2 vessel and lesion option. Use a de-identified, authorized high-resolution fundus photograph. The detailed red lesion maps require at least 768 pixels on the shorter side. They are skipped on smaller files. Do not upsample small files to bypass this check.
+4. For accepted photos, inspect the research layers beside the original. Microaneurysm and haemorrhage candidates are size-filtered in the combined overlay and pixel coverage table. The **unfiltered** layers keep more small marks and produce more false positives. The masks never change the grade.
+
+## Other features
+
+- Clinicians can hide the model output and outside opinions during review, then record a grade per eye. The review queue still uses model priorities. Original scores are retained. Reports and Analytics show clinician grades and aggregate agreement. No automated retraining uses local records.
+- **District twin** can estimate the number of stations and reviewers needed at a target average utilization, then simulate the comparison. **Reminders** shows upcoming and overdue follow-ups. Sidebar navigation and common controls support five languages, with English fallback. Technical content and some forms remain English.
+- **STUDIES.md** documents the 2.1 training, benchmarks, attribution, source downloads and reproducible commands. The raw datasets are excluded. Inference uses the bundled model files offline. The separate numeric classifier runs through tools.tabular.
+- The **android** folder contains source and a signed debug companion APK for local file checks. It has no on-device grader. See **android/README.md**.
+
+If you already run an earlier version, extract this version into a new folder. Stop the old app and back up both databases and their key together before testing with copies. Point the environment settings below at the copies and their matching key. Keep the old installation intact. Never run both versions on the same database concurrently. Use a fresh virtual environment.
+
+## Start on Windows
+
+1. Install 64-bit Python 3.12 with the Windows Python launcher. Extract the entire ZIP into a writable local folder. Keep the directory structure together.
+2. Double-click **Start_RetinaAI.bat**. On the first launch it creates a virtual environment and installs the dependencies. TensorFlow is large, so allow time and disk space. If the browser stays closed, open the local URL printed in the window, usually http://127.0.0.1:8501.
+3. Create the first administrator locally. Use a private password of at least 12 characters. Open **Team access** and create a separate **Clinician** account to review cases.
+4. Register a test patient under **Patients** and record both consents. Choose **New screening**, select the patient and upload distinct right and left captures. For one eye, select its side explicitly. Use JPG or PNG, minimum 224 pixels on each axis, up to 20 MB and 40 megapixels per image.
+5. Select **Analyse and save**. Check technical warnings, inspect the layers and open **Reports**. Sign out and sign in as the clinician to record findings and a decision. Prepare fresh reports after review or referral changes.
+
+For VS Code, open the extracted RetinaAI folder. Run these commands from that folder in PowerShell.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+On Linux with Python 3.12 run `bash start.sh`. For the remaining commands activate the environment first. Use `.\.venv\Scripts\Activate.ps1` or `source .venv/bin/activate`. Run `python -m unittest discover -s tests -v` to check the installation.
+
+### Offline use
+
+Inference, reports, the included fonts, the dashboard graphic and the district simulation run locally after installation. Select **Compact mode** to reduce preview resolution, skip U-Net and avoid the dashboard animation after sign-in. External services are disabled by default. Configured meeting links open only on request. Sending appointment reminders requires a separate, explicitly enabled command. A standard webcam requires suitable retinal imaging equipment.
+
+For an offline installation, use another machine with the same Python version, CPU architecture and OS. Download wheels with `python -m pip download --only-binary=:all: -r requirements.txt -d wheels`. Copy the wheels directory with the project and install inside a Python 3.12 environment with `python -m pip install --no-index --find-links wheels -r requirements.txt`. Training a new EfficientNet backbone uses ImageNet initialization and needs those weights cached or available. The ZIP contains the project and model weights, not a Python runtime or wheel cache.
+
+## Access and storage
+
+| Role | Access |
+| --- | --- |
+| Admin | Staff, system checks, audit, patient export and deletion, consent changes and screening operations |
+| Clinician | Screening operations, clinical review, referrals and external opinions |
+| Operator | Registration, screening, reports, history, scheduling, preparation and receipt of consultations |
+| Analyst | Aggregate counts, model evidence, validation, scenario analysis and documentation |
+
+Research pages are shared. Staff with patient access can see the local site's records. Only the Clinician role can approve a review. This is site-level access, without per-provider patient assignment or credential verification. Validate real professional identity independently. The audit table logs sign-ins, page openings and key operations. It is local and mutable by a database administrator. A session checks for inactivity over 20 minutes on the next interaction. Sign out and lock the workstation before leaving it.
+
+The server binds to loopback by default. Complete first-run setup on a trusted local workstation. Never expose first-run registration or the development server publicly. Account passwords use Argon2id. Change your own password from the sidebar. Changing a password signs out that account on its next app interaction. SQLCipher protects the patient and legacy history databases. The default key is generated in `.private/local.key`. Back up this file separately and restrict access to the project directory. Loss of the key makes the database unreadable. For managed storage set RETINAAI_KEY_FILE outside the application folder, or supply RETINAAI_DB_KEY as 64 random hex characters through a secret manager before first use. Keep the same key across restarts. Do not share a working installation containing keys, databases or reports.
+
+Use RETINAAI_PATIENT_DB and RETINAAI_HISTORY_DB to choose persistent database locations. V2 stores de-identified-by-workflow previews only when the source has already been de-identified by the operator. Stored JPEGs are resized, with metadata removed. Burned-in text can remain. Keep original captures separately if required. Prepared PDFs, CSVs and patient ZIP exports are ordinary unencrypted downloads. Protect or remove these separately. Patient deletion requires a fresh export and explicit confirmation. It removes linked local records and verification references, but does not recall downloads, audit events, outside copies or backups. Consent withdrawal blocks new screening and outgoing cases. It does not remove existing records. Review retention separately.
+
+### Import an older installation
+
+The source archive contained no populated databases. Do not copy a plaintext SQLite file over a V2 database. Stop the old app, back up its files, and run the following **before** first use, with new output paths.
+
+```text
+python -m tools.migrate /path/to/old/retinaai_health.sqlite retinaai_health.sqlite
+python -m tools.migrate /path/to/old/prediction_history.db prediction_history.db
+```
+
+Run only for stores that exist. The originals are retained. Legacy reports are separate files and require the original paths under the local reports directory. Legacy prediction history is visible to Admin in History. Missing V1 eye information, images and review records are never fabricated.
+
+### Review and exchange
+
+- The queue orders cases by model grade and review flags. Inspect quality, the original preview, and overlays before recording independent findings. A saved review preserves the AI output. A referral decision creates a pending referral. Enter provider details and priority in Referrals. The scheduler stores local appointments.
+- Reports produces an English clinical report and patient copies in English, Kannada, Hindi, Telugu or Tamil. The administrative UI, grade names, some identifying fields and provider text remain English or as entered. Translations need local review. A QR contains an opaque receipt code. Enter it under Verify report to check issuance or upload the PDF to check the exact bytes. A receipt is local to the originating database. It is neither proof of clinical validity nor an external digital signature.
+- For store-and-forward teleconsultation, obtain permission and remove identifiers from images. Prepare a .rai case, convey the encrypted file and unique passphrase through separate approved channels. A clinician at another installation opens it and generates an encrypted reply. Import the reply once at the originating clinic. Verify the sender separately. The response is an external opinion and cannot approve the case. Compact transfers include only original previews and scores. The optional shared-folder mode can automate the delivery of replies. It never replicates the patient database.
+
+## Optional integrations
+
+No provider accounts, messages, patient records, access tokens or shared secrets are included. Validate these options using a dedicated test environment and dummy contacts. Use approved infrastructure and independently verify identity and consent before any live use.
+
+- Calendar export requires a pending visit with reminder consent. It creates a private all-day ICS entry with an alarm one day before. The receiving calendar controls notifications. Dates use the workstation's local calendar.
+- Run `python -m tools.reminders` for an offline count of eligible appointments for tomorrow. The optional sender requires an approved HTTPS endpoint in RETINAAI_REMINDER_URL and a secret in RETINAAI_REMINDER_TOKEN. Configure a gateway accepting bearer-authenticated POST requests with an Idempotency-Key header and JSON fields channel, destination and message. Enable delivery only with explicit authorization using `--send --channel email`, `sms` or `whatsapp`. The project stores general reminder consent. The gateway must enforce channel-specific consent and opt-outs. A successful HTTP response means accepted by the gateway. Confirm delivery separately. Reservations and ambiguous failures prevent automatic retries. Reconcile those with the gateway before retrying. No recurring task is installed.
+- Set RETINAAI_MEETING_BASE to a trusted HTTPS room prefix. Generate a random code and share it through an approved channel. Authentication, waiting rooms and access controls depend on that provider.
+- RETINAAI_OUTBOX and RETINAAI_INBOX point to pre-existing access-controlled folders. Configure the same strong, random RETINAAI_SITE_SECRET at the paired sites through a secret manager. Use separate directories for opposite directions. Folder transport and permissions are external. Choose the configured folder in **Consultations** to queue a case or reply. At the originating site, use **Reminders** for manual inbox checks or 60-second polling while the page is open. Only recognized pending replies are attached. A shared secret cannot identify individual authors. Manual exchange with a distinct passphrase per case remains available.
+
+## Model evidence and experiments
+
+See **RESEARCH.md** for training, model selection, segmentation, calibration, MATLAB and Simulink. The district simulator uses hypothetical rates. It is not a live district data feed. The dashboard artwork is decorative and never enters the inference pipeline. Noto fonts and their license are included in assets/fonts.
+
+Relevant guidance includes the [ADA 2026 retinopathy recommendations](https://doi.org/10.2337/dc26-S012) and [OWASP password storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html). The software has not been certified, independently security assessed or cleared for patient care.

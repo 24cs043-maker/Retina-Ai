@@ -1,0 +1,203 @@
+[
+  {
+    "name": "ddr.zip",
+    "urls": [
+      "https://www.kaggle.com/api/v1/datasets/download/mariaherrerot/ddrdataset",
+      "https://api.kaggle.com/v1/datasets/download/mariaherrerot/ddrdataset"
+    ],
+    "sha256": "4e54181b53c0fe359ff0f95296b5037ca1184f19f676549f33fc07375cb180ca",
+    "bytes": 3203130159
+  },
+  {
+    "name": "train.txt",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/DR_grading/train.txt",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/DR_grading/train.txt"
+    ],
+    "sha256": "23864dfb1620892460006d1e528da355652b9c4a7cc8b4b7ac21f20f4e6edd7e",
+    "bytes": 136155
+  },
+  {
+    "name": "valid.txt",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/DR_grading/valid.txt",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/DR_grading/valid.txt"
+    ],
+    "sha256": "8fa3d6096f324c077cd3ed4b78df8f8d904ae34c6b3a7e50fbd6d9d41ecc935f",
+    "bytes": 58192
+  },
+  {
+    "name": "test.txt",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/DR_grading/test.txt",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/DR_grading/test.txt"
+    ],
+    "sha256": "195b400fe17bb2323f074904536eb9c9b3bdf77f867e1456c8f0caefabfdd328",
+    "bytes": 92555
+  },
+  {
+    "name": "eye00.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00000-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00000-of-00014.parquet"
+    ],
+    "sha256": "4383488ced627b71a56dcd4b2ce9dfa750c40a72f642cb20bb4bbd5928bf689c",
+    "bytes": 465480910
+  },
+  {
+    "name": "eye01.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00001-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00001-of-00014.parquet"
+    ],
+    "sha256": "79c02168c204bbc7c7b08efa3f8b03bbbff4e95cb22a6257ab963019478a63e7",
+    "bytes": 466574447
+  },
+  {
+    "name": "eye02.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00002-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00002-of-00014.parquet"
+    ],
+    "sha256": "9520dc4d002d02acaae9216f43540673218b4dd23c7b2fd6fbe8af8a219e2fe6",
+    "bytes": 466013138
+  },
+  {
+    "name": "eye03.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00003-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00003-of-00014.parquet"
+    ],
+    "sha256": "824c20eb46894afa2f245b3072623df85bf76d8f4424d09575a6a6b4a4e41fcf",
+    "bytes": 465229241
+  },
+  {
+    "name": "eye04.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00004-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00004-of-00014.parquet"
+    ],
+    "sha256": "68cf6ae973f36f3dc5488f4b533272fc05536cc5b039cee828f33b18348e067d",
+    "bytes": 470269275
+  },
+  {
+    "name": "eye05.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00005-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00005-of-00014.parquet"
+    ],
+    "sha256": "0db9c5b093cba56818373974a8e9694548b741189175901ae1062156606cdc17",
+    "bytes": 467366577
+  },
+  {
+    "name": "eye06.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00006-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00006-of-00014.parquet"
+    ],
+    "sha256": "56bbaed602b7d6b4f2065722fe1bcde62f69fdca144c94fa8a5f2bbb9efd4807",
+    "bytes": 467043988
+  },
+  {
+    "name": "eye07.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00007-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00007-of-00014.parquet"
+    ],
+    "sha256": "f691467bdb4efd63de3db4ad48f5f219b50de65c12ccd6388dad6c583fa8eb26",
+    "bytes": 466977861
+  },
+  {
+    "name": "eye08.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00008-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00008-of-00014.parquet"
+    ],
+    "sha256": "9b1232c655d5368509163443335213615562fdf5ee67151a4a65d67967c6b145",
+    "bytes": 467026324
+  },
+  {
+    "name": "eye09.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00009-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00009-of-00014.parquet"
+    ],
+    "sha256": "50420f27319e873590844c00b650677e4adf1d6c93373769c01ac467ffbe3b76",
+    "bytes": 465228464
+  },
+  {
+    "name": "eye10.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00010-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00010-of-00014.parquet"
+    ],
+    "sha256": "5ecc31b7b55bddfc058d46af7fbdba10e7f95cf4d3834b3de216877ffa9b7369",
+    "bytes": 468731696
+  },
+  {
+    "name": "eye11.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00011-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00011-of-00014.parquet"
+    ],
+    "sha256": "ed46a9d031cf1fa2067865290e884be9a225746405ec57ce31511aedf13b9102",
+    "bytes": 464400315
+  },
+  {
+    "name": "eye12.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00012-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00012-of-00014.parquet"
+    ],
+    "sha256": "ed3937c2283c1aa0c8407b48a17f35589c96f6fdeabec1a15498315910444698",
+    "bytes": 466156768
+  },
+  {
+    "name": "eye13.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/3e94599d7e41d9992a8362cc0467eb397e11210f/data/train-00013-of-00014.parquet",
+      "https://huggingface.co/datasets/bumbledeep/eyepacs/resolve/main/data/train-00013-of-00014.parquet"
+    ],
+    "sha256": "f3de96e71ac59cd606364f148a6482e0719cbc6a251e1bab9ecee37bef4d679d",
+    "bytes": 469144873
+  },
+  {
+    "group": "retina",
+    "name": "retina224.npz",
+    "urls": [
+      "https://zenodo.org/records/10519652/files/retinamnist_224.npz?download=1"
+    ],
+    "bytes": 127992567,
+    "sha256": "6d579682003c35c5de003fd46c43e9b6f9015ddf73a1e9dece78d962944c7604"
+  },
+  {
+    "group": "grading",
+    "name": "ind_test.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/amin-nejad/idrid-disease-grading/resolve/6dc04fe342e1051f1e289a7d902359b4140d50e8/data/test-00000-of-00001-3eaaa0286c6f240e.parquet",
+      "https://huggingface.co/datasets/amin-nejad/idrid-disease-grading/resolve/main/data/test-00000-of-00001-3eaaa0286c6f240e.parquet"
+    ],
+    "bytes": 45116426,
+    "sha256": "f847da676c5fd8f9a8ec6bf4d5d1a6272c6861478b1db19dfe809ac5d77497c7"
+  },
+  {
+    "group": "grading",
+    "name": "ind_train.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/amin-nejad/idrid-disease-grading/resolve/6dc04fe342e1051f1e289a7d902359b4140d50e8/data/train-00000-of-00001-d81b05cdbfbe95cd.parquet",
+      "https://huggingface.co/datasets/amin-nejad/idrid-disease-grading/resolve/main/data/train-00000-of-00001-d81b05cdbfbe95cd.parquet"
+    ],
+    "bytes": 158361080,
+    "sha256": "80ed3450b393fd8817069d8facfa5e68057a9571f7bd5caa9287c6ba3a536a08"
+  },
+  {
+    "group": "aptos",
+    "name": "aptos.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/aptos/resolve/f7c39edf349fc59b86a71b593bc74dc444f52279/data/train-00000-of-00001.parquet",
+      "https://huggingface.co/datasets/bumbledeep/aptos/resolve/main/data/train-00000-of-00001.parquet"
+    ],
+    "bytes": 249981721,
+    "sha256": "a22635cd82e381f316e62bbbfb6c4b7bdcf68872885a4752813b857792a2fe3f"
+  }
+]

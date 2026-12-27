@@ -1,0 +1,1030 @@
+[
+  {
+    "group": "retina",
+    "name": "retina224.npz",
+    "urls": [
+      "https://zenodo.org/records/10519652/files/retinamnist_224.npz?download=1"
+    ],
+    "bytes": 127992567,
+    "sha256": "6d579682003c35c5de003fd46c43e9b6f9015ddf73a1e9dece78d962944c7604"
+  },
+  {
+    "group": "disc",
+    "name": "hrf.zip",
+    "urls": [
+      "https://zenodo.org/records/16744782/files/HRF-Seg%2B.zip?download=1",
+      "https://zenodo.org/records/16744782/files/HRF-Seg+.zip?download=1"
+    ],
+    "bytes": 3376625,
+    "sha256": "e4bf59bb820147aa28158b1ed2228cf59cc426605d023ab2edca651fcf3f3411"
+  },
+  {
+    "group": "uci",
+    "name": "db.zip",
+    "urls": [
+      "https://archive.ics.uci.edu/static/public/329/diabetic+retinopathy+debrecen.zip"
+    ],
+    "bytes": 47634,
+    "sha256": "64ee2dbaffc69dab77cc0fb7458fa93cb21a20f15938cafacdc195a5e2226b2c"
+  },
+  {
+    "group": "vessels",
+    "name": "chase_test.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/MedOtter/CHASE_DB1/resolve/c8051462ef60e5c5ac081415493a7782826f19b5/data/test-00000-of-00001.parquet",
+      "https://huggingface.co/datasets/MedOtter/CHASE_DB1/resolve/main/data/test-00000-of-00001.parquet"
+    ],
+    "bytes": 736990,
+    "sha256": "ee29365d770676f9a05beab35546cea06f1ddcb25f023143a2d9328797440e6e"
+  },
+  {
+    "group": "vessels",
+    "name": "chase_train.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/MedOtter/CHASE_DB1/resolve/c8051462ef60e5c5ac081415493a7782826f19b5/data/train-00000-of-00001.parquet",
+      "https://huggingface.co/datasets/MedOtter/CHASE_DB1/resolve/main/data/train-00000-of-00001.parquet"
+    ],
+    "bytes": 1899229,
+    "sha256": "8e4140e5fc789d19d6a133dd593bb3a2a424913917fda6c27ddc059d2861f998"
+  },
+  {
+    "group": "lesions",
+    "name": "ID_test-00000-of-00002.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/ef42758f47852cdd7492bbf092cd6d6fccedabe8/data/test-00000-of-00002.parquet",
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/main/data/test-00000-of-00002.parquet"
+    ],
+    "bytes": 86347984,
+    "sha256": "f047e0abea774276269efe310a5e797c5917fc4c7052626a101db1c85cdcdc5a"
+  },
+  {
+    "group": "lesions",
+    "name": "ID_test-00001-of-00002.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/ef42758f47852cdd7492bbf092cd6d6fccedabe8/data/test-00001-of-00002.parquet",
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/main/data/test-00001-of-00002.parquet"
+    ],
+    "bytes": 83443733,
+    "sha256": "78fdadd74036ff88cf3466f45b6d1330157da2670b460f07d7c13ac8a5246a74"
+  },
+  {
+    "group": "lesions",
+    "name": "ID_train-00000-of-00004.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/ef42758f47852cdd7492bbf092cd6d6fccedabe8/data/train-00000-of-00004.parquet",
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/main/data/train-00000-of-00004.parquet"
+    ],
+    "bytes": 83256562,
+    "sha256": "d1346f704b62d8aa465559089f0b59411a960b260d8e9ea52ef3bf1aa0828a8f"
+  },
+  {
+    "group": "lesions",
+    "name": "ID_train-00001-of-00004.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/ef42758f47852cdd7492bbf092cd6d6fccedabe8/data/train-00001-of-00004.parquet",
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/main/data/train-00001-of-00004.parquet"
+    ],
+    "bytes": 86234723,
+    "sha256": "5a390824cbf885968ba9a296e63e188d7f6ee3049a06f3bc807dd50ef0c3fedb"
+  },
+  {
+    "group": "lesions",
+    "name": "ID_train-00002-of-00004.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/ef42758f47852cdd7492bbf092cd6d6fccedabe8/data/train-00002-of-00004.parquet",
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/main/data/train-00002-of-00004.parquet"
+    ],
+    "bytes": 85828171,
+    "sha256": "99fca9f700b62ed7dee4b60eda9a38ec5e1fededd9899493892d1930cb9d41af"
+  },
+  {
+    "group": "lesions",
+    "name": "ID_train-00003-of-00004.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/ef42758f47852cdd7492bbf092cd6d6fccedabe8/data/train-00003-of-00004.parquet",
+      "https://huggingface.co/datasets/MedOtter/IDRiD/resolve/main/data/train-00003-of-00004.parquet"
+    ],
+    "bytes": 83354657,
+    "sha256": "8d76a1b448e60bd2618259f6ce258fae7fc182bb1cce124e04429df0192e838d"
+  },
+  {
+    "group": "grading",
+    "name": "ind_test.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/amin-nejad/idrid-disease-grading/resolve/6dc04fe342e1051f1e289a7d902359b4140d50e8/data/test-00000-of-00001-3eaaa0286c6f240e.parquet",
+      "https://huggingface.co/datasets/amin-nejad/idrid-disease-grading/resolve/main/data/test-00000-of-00001-3eaaa0286c6f240e.parquet"
+    ],
+    "bytes": 45116426,
+    "sha256": "f847da676c5fd8f9a8ec6bf4d5d1a6272c6861478b1db19dfe809ac5d77497c7"
+  },
+  {
+    "group": "grading",
+    "name": "ind_train.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/amin-nejad/idrid-disease-grading/resolve/6dc04fe342e1051f1e289a7d902359b4140d50e8/data/train-00000-of-00001-d81b05cdbfbe95cd.parquet",
+      "https://huggingface.co/datasets/amin-nejad/idrid-disease-grading/resolve/main/data/train-00000-of-00001-d81b05cdbfbe95cd.parquet"
+    ],
+    "bytes": 158361080,
+    "sha256": "80ed3450b393fd8817069d8facfa5e68057a9571f7bd5caa9287c6ba3a536a08"
+  },
+  {
+    "group": "aptos",
+    "name": "aptos.parquet",
+    "urls": [
+      "https://huggingface.co/datasets/bumbledeep/aptos/resolve/f7c39edf349fc59b86a71b593bc74dc444f52279/data/train-00000-of-00001.parquet",
+      "https://huggingface.co/datasets/bumbledeep/aptos/resolve/main/data/train-00000-of-00001.parquet"
+    ],
+    "bytes": 249981721,
+    "sha256": "a22635cd82e381f316e62bbbfb6c4b7bdcf68872885a4752813b857792a2fe3f"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2127-100.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-2127-100.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-2127-100.jpg"
+    ],
+    "bytes": 1012429,
+    "sha256": "e53253d690d0467e31e129ff0b87e1fca2ed7587fcf2b064d7f268e6ba72bd4f"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2127-100_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-2127-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-2127-100.tif"
+    ],
+    "bytes": 73342,
+    "sha256": "87f32d3ba5a3f45328ee7bf0c30445cbdf7172b733debb003e943c69ffbfb773"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2127-100_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-2127-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-2127-100.tif"
+    ],
+    "bytes": 73286,
+    "sha256": "8c60f8a69b7a402bafb72bd7ffcb95d173345c6ca2e4db2c2aa8a3aecb07ac5d"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2155-100.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-2155-100.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-2155-100.jpg"
+    ],
+    "bytes": 527292,
+    "sha256": "f8ffd5c298e12a9d7fad37977f5cd5e9fa69e582bfba3a91accabb9cdd195741"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2155-100_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-2155-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-2155-100.tif"
+    ],
+    "bytes": 141914,
+    "sha256": "ec4d01f5abf8a5904f86d1fb2c63ced480cd5030a201489ee952d7362589c6f4"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2155-100_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-2155-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-2155-100.tif"
+    ],
+    "bytes": 141606,
+    "sha256": "2d9c8745c1bcced31e9358676f7a5a4c59d61b9a83661da2987f9b6179ae2e1d"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2181-100.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-2181-100.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-2181-100.jpg"
+    ],
+    "bytes": 598963,
+    "sha256": "f93c8a1d260b9c3073cffe2f8ff26fbe3510caac2cd4a396d9f450b73b3bfa25"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2181-100_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-2181-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-2181-100.tif"
+    ],
+    "bytes": 141866,
+    "sha256": "ae7e25f2eec97a3c06cc25d4339dbe3ebcde7bd56e16497c018322ddc13d1139"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2181-100_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-2181-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-2181-100.tif"
+    ],
+    "bytes": 141922,
+    "sha256": "1c6200a788e02d4d65b7116237b242a548a7c5e2e4b63f0420e4d3e2e3ccad50"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2210-100.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-2210-100.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-2210-100.jpg"
+    ],
+    "bytes": 518018,
+    "sha256": "f1a393a9ca81c567d6a833e43930a8af8178329e3d87b06061538ea6cfc6de43"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2210-100_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-2210-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-2210-100.tif"
+    ],
+    "bytes": 141606,
+    "sha256": "2d9c8745c1bcced31e9358676f7a5a4c59d61b9a83661da2987f9b6179ae2e1d"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2210-100_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-2210-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-2210-100.tif"
+    ],
+    "bytes": 141822,
+    "sha256": "05ccd02731312c719a384320d99f47d754db02a9516e5724b7d669b2a6a3c56d"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2300-100.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-2300-100.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-2300-100.jpg"
+    ],
+    "bytes": 1178741,
+    "sha256": "1b693010b32b03444a07c24f82b946b64994360a9d5888528f21893bfea6a703"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2300-100_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-2300-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-2300-100.tif"
+    ],
+    "bytes": 81182,
+    "sha256": "b7624590c59369581c7c37dadb1445e248e27aa4b23f9277147a07f014828d64"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2300-100_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-2300-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-2300-100.tif"
+    ],
+    "bytes": 80982,
+    "sha256": "45c365f79ab19ba339266051b4e6aba4fdc7c4d1bcabc90ff42172a9bf0127b8"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2764-100.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-2764-100.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-2764-100.jpg"
+    ],
+    "bytes": 998798,
+    "sha256": "a03675dcf93dd87b334b9c661e97a182c76d59a9dceeea6e076d39eab707876a"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2764-100_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-2764-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-2764-100.tif"
+    ],
+    "bytes": 73306,
+    "sha256": "e546658fb617f1a141c7a100f5f9a49d49216a07ae4949e2c5dd368022400c7c"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2764-100_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-2764-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-2764-100.tif"
+    ],
+    "bytes": 73286,
+    "sha256": "8c60f8a69b7a402bafb72bd7ffcb95d173345c6ca2e4db2c2aa8a3aecb07ac5d"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2787-100.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-2787-100.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-2787-100.jpg"
+    ],
+    "bytes": 1023169,
+    "sha256": "fccf0d9943560c7b68c19400869d479355b6011e5db741545b0411379627f1bd"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2787-100_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-2787-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-2787-100.tif"
+    ],
+    "bytes": 73286,
+    "sha256": "8c60f8a69b7a402bafb72bd7ffcb95d173345c6ca2e4db2c2aa8a3aecb07ac5d"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-2787-100_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-2787-100.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-2787-100.tif"
+    ],
+    "bytes": 73434,
+    "sha256": "b43daa41f8bb817b07f0cbe49f557d3b556461d3d41fb648efcc0350027e8c01"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3308-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-3308-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-3308-200.jpg"
+    ],
+    "bytes": 929094,
+    "sha256": "beb83eb7f74e8de22b779ddecb2a03a3384ffa5b493db54266c7263f1faedd3e"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3308-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-3308-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-3308-200.tif"
+    ],
+    "bytes": 73862,
+    "sha256": "99ba76d9138ebd4ce0059d23012e8126aa54f40a59c9dcebb6aba7d5d967a3ae"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3308-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-3308-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-3308-200.tif"
+    ],
+    "bytes": 76262,
+    "sha256": "88fee5d3b9a061527758eeb2c71453bcb73d1b26d0bfc76fccfaa9a20798d45f"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3377-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-3377-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-3377-200.jpg"
+    ],
+    "bytes": 225421,
+    "sha256": "4e9a8ddc874d54965ef41a1d2145543a9a491f714e2c2c46e2588d07b5478ebe"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3377-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-3377-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-3377-200.tif"
+    ],
+    "bytes": 71738,
+    "sha256": "33ca9a80d296f6cd556c36a14ce2850bb3b5ed321a41040b2164e883b1346677"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3377-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-3377-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-3377-200.tif"
+    ],
+    "bytes": 71806,
+    "sha256": "fbcba15e2e646dd55d49aac586df470f9a0619c5be227221ad0fa993ace96b80"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3427-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-3427-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-3427-200.jpg"
+    ],
+    "bytes": 187352,
+    "sha256": "8fdff97d3f2ca2bd2ae995c216ec59aa5f0dab075325c97ebb5eb0bef94e1f16"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3427-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-3427-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-3427-200.tif"
+    ],
+    "bytes": 49862,
+    "sha256": "626b6f92eeb9f02ed76595eac5a6dca68228eed45b086706e69adc20b094a46e"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3427-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-3427-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-3427-200.tif"
+    ],
+    "bytes": 50424,
+    "sha256": "6e08fb8dbbd7ad848904c5c4251e6dc3a9a989134e282782be9a07b9d400cf6b"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3452-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-3452-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-3452-200.jpg"
+    ],
+    "bytes": 146704,
+    "sha256": "9194625e96777b284a801aa9e8a2ae0e83b473d69ca78d557954160362f34a48"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3452-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-3452-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-3452-200.tif"
+    ],
+    "bytes": 49910,
+    "sha256": "8701ec79799dc7db5a6a6399ee8c571c590b6ae07bfc22dd7b2c1fa48f37dee1"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3452-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-3452-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-3452-200.tif"
+    ],
+    "bytes": 51252,
+    "sha256": "ef4f69868c183a7155f5b4747c80e8f3f45a9d03ade07715ba2c231faf4cd697"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3673-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-3673-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-3673-200.jpg"
+    ],
+    "bytes": 595076,
+    "sha256": "4c8e83f88657492debbdb5621c1efb778bc7e49db1a51d7f48dda99a16290f86"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3673-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-3673-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-3673-200.tif"
+    ],
+    "bytes": 73654,
+    "sha256": "6baf5fc4de996348a37e4746a46cb775e3a95566d2e60a0f246d736fc770f1eb"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-3673-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-3673-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-3673-200.tif"
+    ],
+    "bytes": 75462,
+    "sha256": "b79c0cfe467ec22ea0b91d6add0240f8892788fb16283380ea369d6920b2506b"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4059-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-4059-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-4059-200.jpg"
+    ],
+    "bytes": 995345,
+    "sha256": "10c71084df24f94046a0b7b1de4243a99f9709900d38908b6738c9ed42485b18"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4059-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-4059-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-4059-200.tif"
+    ],
+    "bytes": 161570,
+    "sha256": "5d3cf4f629b86ce08d6557fdc161a5823d4566c10467a33995f6a5f4281728fb"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4059-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-4059-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-4059-200.tif"
+    ],
+    "bytes": 161422,
+    "sha256": "ea5a69ca1418692e5250cd6502790270218325d238f35b7c8a16be1a750a5f35"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4224-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-4224-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-4224-200.jpg"
+    ],
+    "bytes": 556561,
+    "sha256": "109cb8ce78086db3f7b4400ada02c84c3a6779c8df4a130e34d95609298f00ba"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4224-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-4224-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-4224-200.tif"
+    ],
+    "bytes": 73334,
+    "sha256": "a6f2c4cb1cef400574ea06a6e8925236fd8e798aa49f4fffe2ecbbea5bfcb247"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4224-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-4224-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-4224-200.tif"
+    ],
+    "bytes": 73518,
+    "sha256": "b48adf515f6af7f52efe44561c78a1f3eaf6369be879d2143318782df55360da"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4310-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-4310-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-4310-200.jpg"
+    ],
+    "bytes": 1187661,
+    "sha256": "72a91be699d1c4374d271326c8df96342314b1af503b4198a374ec4dd546ee4b"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4310-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-4310-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-4310-200.tif"
+    ],
+    "bytes": 81222,
+    "sha256": "2bc9d1bccb212b7a61ca52912d24504a5c3e9d624f25de2c6acb1eb8e222b190"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4310-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-4310-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-4310-200.tif"
+    ],
+    "bytes": 80982,
+    "sha256": "45c365f79ab19ba339266051b4e6aba4fdc7c4d1bcabc90ff42172a9bf0127b8"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4347-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-4347-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-4347-200.jpg"
+    ],
+    "bytes": 1141523,
+    "sha256": "6a72c0507dd4e3b0e8c49396aea0417b6b9feb104c6c6ef19df54050e79aa6fd"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4347-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-4347-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-4347-200.tif"
+    ],
+    "bytes": 81042,
+    "sha256": "a500c77867a292a1dafcc42f6b6ec152dcb0a8ced4835d73c422815146ddb79b"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4347-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-4347-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-4347-200.tif"
+    ],
+    "bytes": 80982,
+    "sha256": "45c365f79ab19ba339266051b4e6aba4fdc7c4d1bcabc90ff42172a9bf0127b8"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4567-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-4567-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-4567-200.jpg"
+    ],
+    "bytes": 2681477,
+    "sha256": "3018404bd81bc8cd654ed0ccf3c193e74b014469f78282a6c51606e0dd1dd534"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4567-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-4567-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-4567-200.tif"
+    ],
+    "bytes": 96718,
+    "sha256": "623924f8b2071013a20c221e5a82a6dd9e934cfbcacb4452ec713ee41c989fb1"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4567-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-4567-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-4567-200.tif"
+    ],
+    "bytes": 98182,
+    "sha256": "e421c3e91ab6fe5fa2450ed5ede242cbfbfa4c34b013cbb979cc6a2723a366a6"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4586-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-4586-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-4586-200.jpg"
+    ],
+    "bytes": 177409,
+    "sha256": "41afe8ecd9b19f4c6024f5db96f811b8d0e4d1de0753495c6b132e61cbc1a321"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4586-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-4586-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-4586-200.tif"
+    ],
+    "bytes": 49978,
+    "sha256": "3d649e6754264c004eeccb0b2bd318145a3289af6cc0cbb1913dfb93623cf4bc"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4586-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-4586-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-4586-200.tif"
+    ],
+    "bytes": 49890,
+    "sha256": "1f0a69ce7be8175b05438917f4ddbb69923c312430bfd28aa0b5d63b03a4a24e"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4657-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-4657-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-4657-200.jpg"
+    ],
+    "bytes": 1368302,
+    "sha256": "6a3b890c08e219de84b1c25938d5a0c9a7fde9a2cb672200024205932739541b"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4657-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-4657-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-4657-200.tif"
+    ],
+    "bytes": 188398,
+    "sha256": "d7457b11e570a50ad0e2e4c4dce97767a15d0cef3a8b9ce771007479cda59320"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4657-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-4657-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-4657-200.tif"
+    ],
+    "bytes": 188026,
+    "sha256": "caadb46987d3b88030e582803e7455cad0f5d47f13f8a856b84a6430c11cb667"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4743-200.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-4743-200.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-4743-200.jpg"
+    ],
+    "bytes": 1129030,
+    "sha256": "648d856d718c45d318f76f1e12534f9b2f4875c2268aa39961138ba58d48cfab"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4743-200_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-4743-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-4743-200.tif"
+    ],
+    "bytes": 81438,
+    "sha256": "92300ef9986178cf390e6e36ae86824ff156e5cd7f9be972118b5f2742385703"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-4743-200_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-4743-200.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-4743-200.tif"
+    ],
+    "bytes": 81078,
+    "sha256": "85985984726d49900f7f71ed14cc5450a7082f075c51f5c3d38e342f4c840cf8"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5005-300.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-5005-300.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-5005-300.jpg"
+    ],
+    "bytes": 381037,
+    "sha256": "d8af9d29382936f509a894bc0c9809c5a424694fd54e03bde130368afeaa5a6f"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5005-300_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-5005-300.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-5005-300.tif"
+    ],
+    "bytes": 128014,
+    "sha256": "ffa6c2f31e79e78d66cfbaee210af9a40614171fc197737a2b8a7b4eaf24260a"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5005-300_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-5005-300.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-5005-300.tif"
+    ],
+    "bytes": 128586,
+    "sha256": "714eed8314063a15e1c8647a8c1530cb633dabaaff725e5fc39affc893a4c27a"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5135-300.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-5135-300.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-5135-300.jpg"
+    ],
+    "bytes": 856759,
+    "sha256": "e5263ea5ba9d33295ea228972639d8cc737c4da08ffaf3aaeebf30aae0a917a0"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5135-300_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-5135-300.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-5135-300.tif"
+    ],
+    "bytes": 73570,
+    "sha256": "c6d9d48f97e1f98dbfa7780d19ecad8791d4f2296f1b036dc47e5b7ee960602f"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5135-300_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-5135-300.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-5135-300.tif"
+    ],
+    "bytes": 73850,
+    "sha256": "acf50c0915af6ed3229904552f574fafcf1fc6b1e63972ce5265983f6956e98b"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5169-300.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-5169-300.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-5169-300.jpg"
+    ],
+    "bytes": 618847,
+    "sha256": "42c665fe2f3d54a2312fcaf81ed0572ab843dbe5364edee1cf6f72a2f3df0da8"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5169-300_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-5169-300.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-5169-300.tif"
+    ],
+    "bytes": 78442,
+    "sha256": "55b197003e72c7134278b5f6f9eb58b9472ca3884e70f2e0f188e2cf8f289a0f"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5169-300_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-5169-300.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-5169-300.tif"
+    ],
+    "bytes": 77206,
+    "sha256": "ce24f9f21d47a8e8a75b9d85fde0100da538bc6551bd07e966c3e1a4473b23a1"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5454-300.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-5454-300.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-5454-300.jpg"
+    ],
+    "bytes": 903532,
+    "sha256": "4ef18376eda3e130b6973387ed7a12736b277107fc71f7dc81e20bd3979f40ce"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5454-300_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-5454-300.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-5454-300.tif"
+    ],
+    "bytes": 73670,
+    "sha256": "674cef613f01439a78101a6cdca32f84c25eb258e3373a87865e35d3ab6e1fdd"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5454-300_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-5454-300.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-5454-300.tif"
+    ],
+    "bytes": 73382,
+    "sha256": "168695782dcbae2f0d7ba4f54d5a7cf1b80eb99e7e310c401e47660f9c513676"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5639-300.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-5639-300.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-5639-300.jpg"
+    ],
+    "bytes": 152938,
+    "sha256": "a78bfd8a1ba6854641fcbf8f52c6e6818eb1fcf4a217c10f5f0f49aa0fc2c7da"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5639-300_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-5639-300.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-5639-300.tif"
+    ],
+    "bytes": 31180,
+    "sha256": "5cc85dee9d0affd65e863b32cd5bacbc7e45631e5a11fe2411dfe6f1136eb33b"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-5639-300_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-5639-300.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-5639-300.tif"
+    ],
+    "bytes": 31794,
+    "sha256": "e4516144920cfaece484da1637b34f30dc7ea63fd574defdce9e028198e7632a"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6335-400.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-6335-400.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-6335-400.jpg"
+    ],
+    "bytes": 155867,
+    "sha256": "e7547dbac772b901f5fc0cbc1e2b870966fb079f2eab4083fcec380a319421c5"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6335-400_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-6335-400.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-6335-400.tif"
+    ],
+    "bytes": 51722,
+    "sha256": "c4e5a6a6326894495c76c8114f342d4ea3e972ce43c50ec9ba6a5b92a2595175"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6335-400_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-6335-400.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-6335-400.tif"
+    ],
+    "bytes": 55968,
+    "sha256": "7d12c43875c68944cfecd522b37743adb2f469b4ad923f2c2f14406ffa36ae6a"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6676-400.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-6676-400.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-6676-400.jpg"
+    ],
+    "bytes": 173474,
+    "sha256": "e608484f23d20621ee125df6a8dd27fef0b56f1ad2b7646e3bb5be832d2b23e9"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6676-400_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-6676-400.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-6676-400.tif"
+    ],
+    "bytes": 31130,
+    "sha256": "dc0b56132e5fafebcec0a7cc81c01783401e44d4eac4d746d818781722078a1f"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6676-400_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-6676-400.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-6676-400.tif"
+    ],
+    "bytes": 31580,
+    "sha256": "bc2061cf8b56508b74a3660058476fd9cee3abd9d762c2bd126bb8d88789e593"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6721-400.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-6721-400.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-6721-400.jpg"
+    ],
+    "bytes": 188284,
+    "sha256": "3a7d5f83b07b05a78a8addd153975935373073db7ca85038c4f88ed29269fe05"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6721-400_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-6721-400.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-6721-400.tif"
+    ],
+    "bytes": 31534,
+    "sha256": "0c9193799c17aa5599dbcb23ec40866c4643a3c3f6f8e5757cc2fa94d80ade97"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6721-400_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-6721-400.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-6721-400.tif"
+    ],
+    "bytes": 33088,
+    "sha256": "94c7c0a9aec528f4c9c0be4d5169e546751250cf6f91cb09a3791b11c592efd1"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6722-400.jpg",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/images/train/007-6722-400.jpg",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/images/train/007-6722-400.jpg"
+    ],
+    "bytes": 191711,
+    "sha256": "84f5107e84242f84f906d4fd8c3efe4ff9527428579b9af71e15474c8554e3b7"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6722-400_MA.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/MA/007-6722-400.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/MA/007-6722-400.tif"
+    ],
+    "bytes": 31684,
+    "sha256": "e952a3dda052156265f1f1dcc28416316b2e5e975f94a385fd52ea8948a6304c"
+  },
+  {
+    "group": "ddr",
+    "name": "ddr/007-6722-400_HE.tif",
+    "urls": [
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/50541319cfcdc963e3edc8b15508bc822d6b3ab5/lesion_segmentation/annotations/train/HE/007-6722-400.tif",
+      "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/main/lesion_segmentation/annotations/train/HE/007-6722-400.tif"
+    ],
+    "bytes": 32794,
+    "sha256": "22024c537c4a54b0dae0c424d6ea84314c73d788252efc70a76e5c7b26f4b4be"
+  },
+  {
+    "group": "fdr",
+    "name": "fdr.zip",
+    "urls": [
+      "https://zenodo.org/records/23101200/files/Fundus_FDR26.zip?download=1",
+      "https://zenodo.org/api/records/23101200/files/Fundus_FDR26.zip/content"
+    ],
+    "bytes": 1681871182,
+    "sha256": "6c5517d60f24cbd310a1ab0607b8c90dbb4b88b61aee57840fc2e823b753dadb"
+  },
+  {
+    "group": "fdr",
+    "name": "fdr.xlsx",
+    "urls": [
+      "https://zenodo.org/records/23101200/files/metadata_classification_DR.xlsx?download=1",
+      "https://zenodo.org/api/records/23101200/files/metadata_classification_DR.xlsx/content"
+    ],
+    "bytes": 129085,
+    "sha256": "54083bc9bccf55f4eb271256de152f0e948090182bf43984585fa8535943f610"
+  }
+]

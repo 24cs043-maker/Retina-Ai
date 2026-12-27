@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;color:#10343d;font-family:Arial,sans-serif}main{height:265px;position:relative;overflow:hidden;border:1px solid #cfe7e3;border-radius:24px;background:radial-gradient(circle at 77% 40%,#ffdbc9,transparent 40%),linear-gradient(122deg,#d9f3ef,#ffffffcc)}
+article{position:relative;z-index:1;padding:46px 5%;width:64%;pointer-events:none}
+small{color:#086a64;font-size:11px;font-weight:700;letter-spacing:1.7px}
+h1{font-size:clamp(29px,4.4vw,52px);line-height:1.05;letter-spacing:-.055em;margin:16px 0 12px}
+p{font-size:15px;line-height:1.55;max-width:410px;color:#385b62;margin:0}
+#iris{position:absolute;right:8%;top:50%;height:242px;width:242px;margin-top:-121px;border:6px solid #ffffffcc;outline:1px dashed #864b3975;outline-offset:9px;border-radius:50%;background:url(data:image/png;base64,IMAGE) 77.5% 49%/226% auto;box-shadow:0 18px 40px #b4694740;transition:transform .28s ease-out}
+#iris:hover{background-size:280%}main:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 70%,#f4faf918);pointer-events:none}
+@media(max-width:710px){#iris{right:-80px;opacity:.75}article{width:74%;padding-top:32px}main:after{background:linear-gradient(90deg,#edf9f8 39%,#edf9f8ab 65%,transparent 90%)}p{font-size:14px}}
+</style></head><body><main><div id="iris"></div><article><small>RETINAAI &nbsp; / &nbsp; 3.1</small><h1>Retinal screening</h1><p>Compare both eyes, inspect highlighted regions and record an independent review.</p></article></main>
+<script>const m=document.querySelector("main"),eye=document.querySelector("#iris");m.onpointermove=e=>{if(!matchMedia("(prefers-reduced-motion: reduce)").matches)eye.style.transform="translate("+((e.clientX/innerWidth-.5)*28)+"px,"+((e.clientY/innerHeight-.5)*16)+"px)"};m.onpointerleave=()=>eye.style.transform="none"</script></body></html>

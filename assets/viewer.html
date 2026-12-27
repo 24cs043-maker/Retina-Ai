@@ -1,0 +1,127 @@
+<!doctype html><html><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+*{box-sizing:border-box}body{margin:0;color:#d4e8eb;font:13px system-ui;background:#071b24;border-radius:16px;overflow:hidden}
+header,footer{display:flex;align-items:center;gap:10px;padding:10px 14px;flex-wrap:wrap}
+section{position:relative;overflow:hidden;height:326px;touch-action:none;cursor:grab;background:#030b10}section:active{cursor:grabbing}
+img{height:100%;width:100%;object-fit:contain;position:absolute;pointer-events:none;user-select:none}
+select,button{border-radius:8px;border:1px solid #46737a;color:#f1ffff;background:#133641;padding:7px 10px;font:inherit;cursor:pointer}select{min-width:40px;max-width:58%;flex:1}button:hover,button:focus{background:#11686a}input{width:30%;accent-color:#78ddce}header b{letter-spacing:.06em;color:#86e7d8}footer{justify-content:space-between}output{font-variant-numeric:tabular-nums}
+@media(max-width:370px){header,footer{gap:4px;padding:6px}section{height:296px}button{padding:6px}select{font-size:12px}}
+</style><header><b>EYE</b><select aria-label="Image layer"></select><button id="projection" title="Illustrative spherical projection">3D</button><button id="reset">Reset</button></header>
+<section tabindex="0" aria-label="Drag to pan, wheel to zoom, arrow keys to move"><img alt="Original"><img alt="Selected layer"><canvas hidden style="width:100%;height:100%;position:absolute;pointer-events:none"></canvas><span hidden id="notice" style="position:absolute;bottom:5px;left:8px;background:#071b24ed;padding:5px;">Illustrative projection · no measured depth</span></section>
+<footer><button id="minus" aria-label="Zoom out">−</button><output>100%</output><button id="plus" aria-label="Zoom in">+</button>Opacity<input type="range" min="0" max="100" value="100" aria-label="Opacity"></footer>
+<script>
+const data=LAYERS,sel=document.querySelector('select'),imgs=document.images,box=document.querySelector('section'),slider=document.querySelector('input');
+let x=0,y=0,z=1,grab=null;
+for(const name of Object.keys(data))sel.add(new Option(name,name));
+imgs[0].src='data:image/jpeg;base64,'+data.Original;
+sel.onchange=()=>imgs[1].src='data:image/jpeg;base64,'+data[sel.value];sel.onchange();
+const toggle=document.querySelector('#projection'),canvas=document.querySelector('canvas'),notice=document.querySelector('#notice');
+let render=null,rotX=0.,rotY=0.,active=false,anchor=null;
+function configure(){
+ const gl=canvas.getContext('webgl',{alpha:false,antialias:true});
+ if(!gl)throw Error('WebGL unavailable');
+ const program=gl.createProgram();
+ const shader=(kind,source)=>{
+   const obj=gl.createShader(kind);gl.shaderSource(obj,source);gl.compileShader(obj);
+   if(!gl.getShaderParameter(obj,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(obj));
+   gl.attachShader(program,obj);
+ };
+ shader(gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
+ shader(gl.FRAGMENT_SHADER,`
+ precision highp float;
+ uniform vec2 res,turn,imsize;
+ uniform float zoom,opacity;
+ uniform sampler2D base,top;
+ void main(){
+   vec2 p=(2.*gl_FragCoord.xy-res)/min(res.x,res.y)/zoom*1.10;
+   float d=dot(p,p);
+   if(d>1.){gl_FragColor=vec4(.015,.05,.075,1.);return;}
+   vec3 n=vec3(p,sqrt(1.-d));
+   float cx=cos(turn.x),sx=sin(turn.x),cy=cos(turn.y),sy=sin(turn.y);
+   vec3 point=mat3(cx,0.,sx,0.,1.,0.,-sx,0.,cx)*mat3(1.,0.,0.,0.,cy,-sy,0.,sy,cy)*n;
+   vec2 uv=.5+point.xy*vec2(.5,-.5)*max(imsize.x,imsize.y)/imsize;
+   vec3 rgb=mix(texture2D(base,uv).rgb,texture2D(top,uv).rgb,opacity);
+   if(point.z<=0.||min(uv.x,uv.y)<0.||max(uv.x,uv.y)>1.)rgb=vec3(.03,.09,.10);
+   rgb*=.55+.45*n.z;
+   rgb+=vec3(.21,.63,.60)*pow(1.-n.z,3.);
+   gl_FragColor=vec4(rgb,1.);
+ }`);
+ gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('WebGL link error');
+ gl.useProgram(program);
+ let buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ let a=gl.getAttribLocation(program,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ const loc=name=>gl.getUniformLocation(program,name);
+ const textures=[gl.createTexture(),gl.createTexture()],last=['',''];
+ return ()=>{
+   if(!active||!imgs[1].naturalWidth||!imgs[0].naturalWidth)return;
+   const scale=Math.min(devicePixelRatio||1,2);
+   canvas.width=Math.floor(box.clientWidth*scale);canvas.height=Math.floor(box.clientHeight*scale);
+   gl.viewport(0,0,canvas.width,canvas.height);
+   textures.forEach((tex,i)=>{
+     gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex);
+     if(last[i]!==imgs[i].src){
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,imgs[i]);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      for (let v of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,v,gl.CLAMP_TO_EDGE);
+      last[i]=imgs[i].src;
+     }
+     gl.uniform1i(loc(i?'top':'base'),i);
+   });
+   gl.uniform2f(loc('res'),canvas.width,canvas.height);gl.uniform2f(loc('turn'),rotX,rotY);
+   gl.uniform2f(loc('imsize'),imgs[0].naturalWidth,imgs[0].naturalHeight);
+   gl.uniform1f(loc('zoom'),z);gl.uniform1f(loc('opacity'),slider.value/100);
+   gl.drawArrays(gl.TRIANGLES,0,3);
+ };
+}
+toggle.onclick=()=>{
+ try{if(!render)render=configure();}
+ catch(e){toggle.textContent='3D unavailable';toggle.disabled=true;return}
+ active=!active;canvas.hidden=!active;notice.hidden=!active;toggle.textContent=active?'2D':'3D';
+ rotX=rotY=x=y=0;z=1;draw();
+};
+for(const img of imgs)img.onload=()=>{if(active)render()};
+new ResizeObserver(()=>{if(active)render()}).observe(box);
+
+slider.oninput=()=>{imgs[1].style.opacity=slider.value/100;if(active)render()};
+function draw(){
+ if(active) render();
+ const limit=(n,v)=>Math.min(n,Math.max(-n,v));
+ x=limit(box.clientWidth*(z-1)/2,x);y=limit(box.clientHeight*(z-1)/2,y);
+ for(const im of imgs)im.style.transform='translate('+x+'px,'+y+'px) scale('+z+')';
+ document.querySelector('output').value=Math.round(z*100)+'%';
+}
+function zoom(m,dx=0,dy=0){let a=Math.min(10,Math.max(1,z*m));x=dx+(x-dx)*a/z;y=dy+(y-dy)*a/z;z=a;draw()}
+box.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.18:1/1.18,e.offsetX-box.clientWidth/2,e.offsetY-box.clientHeight/2)};
+box.onpointerdown=e=>{grab=[e.clientX-x,e.clientY-y];anchor=[e.clientX,e.clientY,rotX,rotY];box.setPointerCapture(e.pointerId)};
+box.onpointermove=e=>{if(grab&&active){rotX=anchor[2]+(e.clientX-anchor[0])*.009;rotY=anchor[3]-(e.clientY-anchor[1])*.009;render()}else if(grab){x=e.clientX-grab[0];y=e.clientY-grab[1];draw()}};
+box.onpointerup=box.onpointercancel=()=>grab=null;
+box.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();x+=30*((e.key=='ArrowRight')-(e.key=='ArrowLeft'));y+=30*((e.key=='ArrowDown')-(e.key=='ArrowUp'));draw()}};
+document.querySelector('#minus').onclick=()=>zoom(.8);document.querySelector('#plus').onclick=()=>zoom(1.25);
+document.querySelector('#reset').onclick=()=>{z=1;rotX=rotY=x=y=0;slider.value=100;slider.oninput();sel.selectedIndex=0;sel.onchange();draw()};
+const locations=JUMPS;
+if(Object.keys(locations).length){
+ const bar=document.createElement('footer'), jump=document.createElement('select');
+ bar.append("Patch finder",jump);document.body.append(bar);
+ jump.setAttribute('aria-label','Jump to a patch');
+ jump.add(new Option('Choose a candidate',''));
+ const marks=[];
+ for(const [label,items] of Object.entries(locations)){
+  for(let i=0;i<items.length;i++){
+   const item=items[i];marks.push({label,...item});
+   jump.add(new Option(label+' '+(i+1)+' · '+item.pixels+' px',String(marks.length)));
+  }
+ }
+ if(!marks.length){jump.options[0].text='No patch candidates';jump.disabled=true}
+ jump.onchange=()=>{
+  const mark=marks[Number(jump.value)-1];if(!mark)return;
+  if(active)toggle.click();
+  sel.value=mark.label+' · 3.0 patches';
+  if(!sel.value)sel.selectedIndex=0;
+  sel.onchange();slider.value=100;slider.oninput();
+  const base=imgs[0],scale=Math.min(box.clientWidth/base.naturalWidth,box.clientHeight/base.naturalHeight);
+  z=6;x=(.5-(mark.x+.5)/512)*base.naturalWidth*scale*z;
+  y=(.5-(mark.y+.5)/512)*base.naturalHeight*scale*z;
+  draw()
+ };
+ document.querySelector('#reset').addEventListener('click',()=>jump.selectedIndex=0);
+}
+</script></html>

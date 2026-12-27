@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:">
+<title>RetinaAI · Retinal imaging lab</title>
+<link rel="stylesheet" href="./style.css"><link rel="icon" href="./icon.svg">
+</head><body>
+<div class="back" aria-hidden="true"></div>
+<header class="panel"><a class="brand" href="#overview"><img src="icon.svg" alt="">Retina<span>AI</span></a>
+<nav aria-label="Main"><a href="#overview">Overview</a><a href="#analyze">Analyze</a><a href="#results">Benchmarks</a></nav>
+<a class="code" href="https://github.com/24cs043-maker/Retina-Ai" target="_blank" rel="noopener">GitHub <svg viewBox="0 0 24 24"><path d="M6 18 18 6 M6 6h12v12"/></svg></a></header>
+<main>
+<section id="overview">
+<div class="hero"><div class="copy"><div class="kicker"><i></i> Retinal imaging lab <b>V3.1</b></div>
+<h1>Retinal screening,<br><em>in focus.</em></h1>
+<p>Explore diabetic retinopathy across five grades. Inspect retinal photographs and compare model predictions directly in your browser.</p>
+<div class="actions"><a href="#analyze" class="solid">Analyze image <span>→</span></a><a href="#results" class="ghost">View benchmarks</a></div>
+<div class="note"><svg viewBox="0 0 24 24"><path d="M4 5L12 2 20 5V11Q20 18 12 22Q4 18 4 11Z M8 11l3 3 5-6"/></svg> Research only · Images stay on this device</div>
+</div>
+<div class="art" aria-label="Interactive illustration of the retina. Move the pointer to magnify it.">
+<div class="orbit"><div class="ticks"></div><div class="arc"></div><div id="fundus"><div id="lens"></div></div>
+<div class="floating panel"><svg viewBox="0 0 24 24"><path d="M3 10V4H9M15 4H21V10M21 14V20H15M9 20H3V14 M2 12H22"/></svg>Fundus view</div>
+<div class="tag panel"><span>⊕</span> <span id="hint">Hover to inspect</span></div></div></div></div>
+<div class="features panel">
+<article><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><div><h3>Five-grade analysis</h3><p>Compare scores from grade 0 to 4.</p></div></article>
+<article><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6M7 10h6"/></svg><div><h3>Lesion explorer</h3><p>Review red spots at higher resolution.</p></div></article>
+<article><svg viewBox="0 0 24 24"><path d="M4 20V9M12 20V4M20 20V13"/></svg><div><h3>Model comparison</h3><p>Check results across 5,242 photos.</p></div></article></div>
+</section>
+<section id="analyze" hidden>
+<div class="kicker"><i></i> Local processing</div><h2>Analyze a fundus image</h2>
+<p>Use an authorized, de-identified photograph. This experimental tool can miss disease or flag a normal image. Do not use it for patient care.</p>
+<div class="workspace">
+<div class="panel upload">
+<div id="drop"><canvas id="photo" hidden></canvas><div id="placeholder"><svg viewBox="0 0 24 24"><path d="M3 14V20H21V14M6 9L12 3 18 9M12 3V16"/></svg><h3>Drop a fundus image here</h3><p>PNG or JPEG · 20 MB maximum</p></div></div>
+<input type="file" accept="image/jpeg,image/png" id="image" hidden>
+<div class="actions"><button id="choose" class="ghost">Choose image</button><button id="clear" class="link" disabled>Clear</button></div>
+<div id="tools" hidden><label for="zoom">Magnification <output id="factor">1×</output></label><input id="zoom" type="range" min="1" max="6" step="0.5" value="1">
+<label for="layer">Image layer</label><select id="layer"><option>Original</option><option>Green contrast</option></select>
+<small>Move across the image to pan when zoomed.</small></div>
+</div>
+<div class="panel report"><h3>Grade comparison</h3>
+<p>Run both portable classifiers on this image. The larger cross-version model is available in the desktop app.</p>
+<div id="loadbox"><label for="pack">Select the local 3.1 model files</label>
+<p>From your private model pack choose <strong>grade.onnx</strong> and <strong>detail.onnx</strong> in <strong>browser-models</strong>. They stay in this tab.</p><input id="pack" type="file" multiple accept=".onnx"></div>
+<button class="solid" id="run" disabled>Run comparison <span>→</span></button>
+<p id="status" role="status" aria-live="polite">Choose an image to begin.</p>
+<div id="prediction" hidden>
+<div id="bars"></div><p id="disagree"></p>
+<button id="spots" class="ghost">Inspect red spots</button>
+<p id="details"></p><button class="link" id="save">Save scores as JSON</button></div>
+</div></div>
+</section>
+<section id="results" hidden><div class="kicker"><i></i> Model evaluation</div><h2>Benchmarks</h2>
+<p>All 5,242 internal test photographs count, including uncertain predictions. External agreement uses a separate set of 2,999 FDR26 images. No model reached 90%.</p>
+<div class="panel data"><h3>Exact five-grade classification</h3><div class="scroll"><table><thead><tr><th>Version and mode</th><th>Accuracy</th><th>Mild correct</th><th>Normal called mild</th><th>Normal called any DR</th><th>External</th></tr></thead><tbody id="numbers"></tbody></table></div>
+<p>There were 335 mild and 2,692 normal images. The two portable modes use the same weights as this page. Browser decoding and the image checks may affect individual outputs.</p></div>
+<div class="panel data"><h3>Tiny lesion review · Desktop</h3><div class="scroll"><table><thead><tr><th>Detector</th><th>Microaneurysms</th><th>Haemorrhages</th><th>Unmatched marks</th></tr></thead><tbody id="tiny"></tbody></table></div>
+<p>87 photos with annotated regions. Tiny regions occupy 1–6 pixels on a 512 × 512 mask. These figures cover the desktop detectors. The browser spot map uses a separate single-view preview.</p></div>
+<a class="ghost" href="scores.csv" download>Download comparison</a>
+</section></main>
+<footer><span>RetinaAI · Non-commercial research</span><a href="https://github.com/24cs043-maker/Retina-Ai/blob/main/RELEASE31.md">Methods &amp; limitations</a><a href="./credits.html">Credits</a></footer>
+<script type="module" src="./app.js"></script></body></html>
