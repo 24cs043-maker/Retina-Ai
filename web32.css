@@ -52,3 +52,18 @@ p.intro{font-size:17px;line-height:1.65;color:#46626b;margin:15px 0 6px}
 }
 @media(max-width:360px){.st-key-navlinks p{font-size:12px;letter-spacing:-.4px}}
 @media(prefers-reduced-motion:reduce){.st-key-navlinks a{transition:none}}
+
+/* Keep the existing light glass surfaces and make touch and keyboard controls visible. */
+.stMain :is(button,a,input,textarea,[role=combobox],[role=slider]):focus-visible{outline:3px solid #b65724!important;outline-offset:3px}
+.stMain :is([data-testid=stCheckbox],[data-testid=stRadio]) label{min-height:36px;align-items:center}
+.stMain :is([data-testid=stCaptionContainer],.stText) {overflow-wrap:anywhere}
+.stMain [data-testid=stProgress] p{color:#114e4a;font-weight:600}
+@media(max-width:640px){
+.stMain [data-testid=stTabs] [role=tablist]{gap:5px;height:auto}
+.stMain [role=tab]{min-height:48px;white-space:normal;flex:1;padding:4px}
+.stMain [role=tab] p{font-size:13px;line-height:1.25}
+.stMain :is(.stDownloadButton,.stButton) button{max-width:100%;height:auto;min-height:44px}
+.st-key-navlinks a{min-height:44px}
+.stMain :is(h2,h3){overflow-wrap:anywhere}
+}
+@media(prefers-reduced-motion:reduce){.stMain button:hover{transform:none}.stMain *{scroll-behavior:auto!important;transition-duration:0s!important}}

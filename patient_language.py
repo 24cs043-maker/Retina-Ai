@@ -146,3 +146,54 @@ def shaped(canvas, x, y, value, size, color):
         im.height / 4,
         mask=[255] * 6,
     )
+
+
+# Plain-language equivalents of the existing review paths, with technical details retained.
+NEXT_STEPS = {
+    "English": (
+        "Get immediate eye care. Do not wait for this result.",
+        "Contact an eye specialist promptly.",
+        "Contact your eye doctor promptly.",
+        "Keep your follow-up with the treating eye doctor.",
+        "Arrange an eye examination.",
+    ),
+    "ಕನ್ನಡ": (
+        "ತಕ್ಷಣ ಕಣ್ಣಿನ ತುರ್ತು ಚಿಕಿತ್ಸೆ ಪಡೆಯಿರಿ. ಈ ಫಲಿತಾಂಶಕ್ಕಾಗಿ ಕಾಯಬೇಡಿ.",
+        "ಶೀಘ್ರವಾಗಿ ಕಣ್ಣಿನ ತಜ್ಞರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+        "ಶೀಘ್ರವಾಗಿ ಕಣ್ಣಿನ ವೈದ್ಯರನ್ನು ಸಂಪರ್ಕಿಸಿ.",
+        "ನಿಮ್ಮ ಕಣ್ಣಿನ ವೈದ್ಯರ ಸಲಹೆಯಂತೆ ಮುಂದಿನ ತಪಾಸಣೆಗೆ ಹೋಗಿ.",
+        "ಕಣ್ಣಿನ ತಪಾಸಣೆಗೆ ಸಮಯ ನಿಗದಿಪಡಿಸಿ.",
+    ),
+    "हिन्दी": (
+        "तुरंत आँखों की आपातकालीन देखभाल लें। इस परिणाम की प्रतीक्षा न करें।",
+        "जल्द से जल्द नेत्र विशेषज्ञ से संपर्क करें।",
+        "जल्द से जल्द आँखों के डॉक्टर से संपर्क करें।",
+        "अपने डॉक्टर की सलाह के अनुसार अगली जाँच कराएँ।",
+        "आँखों की जाँच का समय लें।",
+    ),
+    "తెలుగు": (
+        "వెంటనే అత్యవసర కంటి వైద్యం పొందండి. ఈ ఫలితం కోసం వేచి ఉండకండి.",
+        "త్వరగా కంటి నిపుణుడిని సంప్రదించండి.",
+        "త్వరగా కంటి వైద్యుడిని సంప్రదించండి.",
+        "మీ కంటి వైద్యుడి సూచన మేరకు తదుపరి పరీక్షకు వెళ్లండి.",
+        "కంటి పరీక్షకు సమయం నిర్ణయించుకోండి.",
+    ),
+    "தமிழ்": (
+        "உடனடியாக அவசர கண் சிகிச்சை பெறுங்கள். இந்த முடிவுக்காகக் காத்திருக்க வேண்டாம்.",
+        "விரைவில் கண் நிபுணரைத் தொடர்பு கொள்ளுங்கள்.",
+        "விரைவில் கண் மருத்துவரைத் தொடர்பு கொள்ளுங்கள்.",
+        "உங்கள் மருத்துவர் கூறியபடி அடுத்த கண் பரிசோதனைக்குச் செல்லுங்கள்.",
+        "கண் பரிசோதனைக்கு நேரம் பெறுங்கள்.",
+    ),
+}
+
+
+def next_step(locale, priority):
+    priorities = (
+        "Immediate",
+        "Prompt specialist review",
+        "Prompt professional review",
+        "Professional follow-up required",
+        "Professional review required",
+    )
+    return NEXT_STEPS[locale][priorities.index(priority)]

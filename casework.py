@@ -8,6 +8,7 @@ from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidTag
 import cloud_records as rec
+import screening_pdf
 
 
 S = st.session_state
@@ -25,7 +26,8 @@ def user():
     name = S.get("staff33", "")
     account = cfg.get("staff", {}).get(name, {})
     if (
-        not name
+        account.get("role") not in ("Operator", "Clinician")
+        or not name
         or S.get("expires33", 0) <= time.time()
         or S.get("stamp33") != account.get("verifier")
     ):
@@ -96,7 +98,7 @@ def access():
     S.expires33 = time.time() + 1200
     with st.container(horizontal=True):
         st.caption("Staff · " + S.staff33 + " · " + user()["role"])
-        if st.button("Sign out"):
+        if st.button("Sign out", disabled=bool(S.get("sync_error37"))):
             S.clear()
             st.rerun()
 
@@ -152,26 +154,92 @@ def vault(cfg, owner, db=None, revision=None):
         conn.close()
 
 
+def partition(name, account):
+    import re
+
+    team = account.get("team")
+    if team is None:
+        return name
+    if not isinstance(team, str) or not re.fullmatch("[a-zA-Z0-9_-]{1,48}", team):
+        raise ValueError("Invalid team")
+    return "team:" + team
+
+
+def recover():
+    st.error(
+        "Storage has changed or is unavailable. No new changes will be written until you reopen the workspace."
+    )
+    pw = st.text_input(
+        "Recovery backup passphrase (12+ characters)", type="password", max_chars=256
+    )
+    if len(pw) >= 12:
+        st.download_button(
+            "Save local recovery copy",
+            rec.backup(S.db, pw),
+            "recovery.rvault",
+            on_click="ignore",
+        )
+    if st.checkbox(
+        "I saved any local changes I need. Discard this session and sign out."
+    ):
+        if st.button("Discard session and sign out"):
+            S.clear()
+            st.rerun()
+    st.stop()
+
+
 def sync(load=False):
     cfg = settings()
     if not user() or not cfg.get("database"):
         return
+    if S.get("sync_error37"):
+        recover()
     try:
+        owner = partition(S.staff33, user())
         if load:
             if "revision33" not in S:
-                S.revision33, S.db = vault(cfg, S.staff33)
+                S.revision33, S.db = vault(cfg, owner)
                 S.saved33 = hashlib.sha256(rec.as_text(S.db)).digest()
+                S.owner37 = owner
+            else:
+                if S.get("owner37") != owner:
+                    raise ValueError("Workspace changed")
+                conn = connect(cfg)
+                try:
+                    row = conn.execute(
+                        "SELECT revision FROM vaults WHERE owner=?", (owner,)
+                    ).fetchone()
+                finally:
+                    conn.close()
+                if (row[0] if row else 0) != S.revision33:
+                    if S.saved33 != hashlib.sha256(rec.as_text(S.db)).digest():
+                        raise ValueError("Conflict")
+                    st.warning(
+                        "Another session saved a change. Refresh to load the latest records. Changes on the current form and active photos will be cleared."
+                    )
+                    if st.button("Refresh workspace"):
+                        identity = {
+                            k: S[k] for k in ("staff33", "stamp33", "expires33")
+                        }
+                        S.clear()
+                        S.update(identity)
+                        st.rerun()
+                    st.stop()
             return
+        if S.get("owner37") != owner:
+            raise ValueError("Workspace changed")
         digest = hashlib.sha256(rec.as_text(S.db)).digest()
         if digest != S.saved33:
-            S.revision33 = vault(cfg, S.staff33, S.db, S.revision33)
+            S.revision33 = vault(cfg, owner, S.db, S.revision33)
             S.saved33 = digest
     except (ValueError, KeyError, sqlite3.Error, InvalidTag, OSError):
-        st.error(
-            "Private storage unavailable or changed in another session. No overwrite was made. Export a backup before signing out."
-        )
-        if load:
+        if load and "saved33" not in S:
+            st.error(
+                "Private storage unavailable. Check the private database and encryption key."
+            )
             st.stop()
+        S.sync_error37 = True
+        st.rerun()
 
 
 def seal(row, entry, cfg):
@@ -196,8 +264,31 @@ def review_panel(r):
             if valid
             else "Imported note · staff approval unverified"
         )
-        st.json({k: v for k, v in item.items() if k != "receipt"})
+        st.text(item["at"] + " · " + item["reviewer"] + " · " + item["decision"])
+        for name, keyname in [
+            ("Findings", "findings"),
+            ("Plan", "plan"),
+            ("Referral", "referral"),
+            ("Follow-up", "due"),
+        ]:
+            if item.get(keyname):
+                st.text(name + " · " + item[keyname])
         if valid:
+            try:
+                letter = screening_pdf.report(r, {}, {}, review_entry=item)
+            except (ValueError, OSError):
+                st.warning(
+                    "Review text does not fit the printable copy. Download the review record for the full text."
+                )
+            else:
+                st.download_button(
+                    "Download clinician review",
+                    letter,
+                    f"{r['id']}-review-{index + 1}.pdf",
+                    "application/pdf",
+                    key=f"letter{r['id']}{index}",
+                    on_click="ignore",
+                )
             st.download_button(
                 "Download review record",
                 rec.as_text({"report_sha256": rec.digest(r), "entry": item}),
@@ -218,7 +309,7 @@ def review_panel(r):
         st.caption(
             "Check the source images and the original PDF independently. No prescription or booking is issued here."
         )
-        with st.form("review" + r["id"], clear_on_submit=True):
+        with st.form("review" + r["id"] + str(len(matches)), clear_on_submit=False):
             decision = st.selectbox(
                 "Review decision",
                 ["Repeat imaging", "Referred", "Reviewed", "Follow-up complete"],
@@ -226,6 +317,9 @@ def review_panel(r):
             )
             findings = st.text_area("Independent findings", max_chars=600)
             plan = st.text_area("Plan and referral notes", max_chars=600)
+            referral = st.text_input(
+                "Referral destination or service (optional)", max_chars=90
+            )
             due = st.date_input("Follow-up", None, min_value=date.today())
             attested = st.checkbox(
                 "I checked the original images and confirm this entry."
@@ -233,6 +327,8 @@ def review_panel(r):
             if st.form_submit_button("Record review"):
                 if not (decision and findings.strip() and plan.strip() and attested):
                     st.error("Complete the decision, findings, plan and confirmation.")
+                elif decision == "Follow-up complete" and due:
+                    st.error("Clear the future reminder before completing follow-up.")
                 elif (
                     len(S.db.get("reviews", [])) >= 500
                     or len(rec.as_text(S.db)) > 31 * 1024**2
@@ -247,10 +343,12 @@ def review_panel(r):
                         findings=findings,
                         plan=plan,
                         due=str(due or ""),
+                        referral=referral.strip(),
                     )
                     entry["receipt"] = seal(r, entry, cfg)
                     S.db.setdefault("reviews", []).append(entry)
                     rec.audit(S.db, decision, r["id"], S.staff33)
+                    S.notice37 = "Review saved. The original report remains unchanged."
                     sync()
                     st.rerun()
 
@@ -272,13 +370,23 @@ def reminders():
                 "Referred",
                 "Follow-up pending",
                 "Follow-up complete",
+                "Repeat imaging",
+                "Reviewed",
+                "Overdue",
             ],
+            key="queue37",
         )
 
         def include(sid):
             e = latest.get(sid, {})
             if queue == "Awaiting review":
                 return not e
+            if queue == "Overdue":
+                return (
+                    e.get("due")
+                    and e["decision"] != "Follow-up complete"
+                    and date.fromisoformat(e["due"]) < date.today()
+                )
             if queue == "Follow-up pending":
                 return e.get("due") and e["decision"] != "Follow-up complete"
             return queue == "All screenings" or e.get("decision") == queue
@@ -288,7 +396,13 @@ def reminders():
         if sid not in rows or e["decision"] == "Follow-up complete" or not e.get("due"):
             continue
         day = date.fromisoformat(e["due"])
-        msg = f"{day} · {sid} · {e['decision']}"
+        msg = (
+            "Overdue · "
+            if day < date.today()
+            else "Due today · "
+            if day == date.today()
+            else "Follow-up · "
+        ) + f"{day} · {sid} · {e['decision']}"
         if day <= date.today() + timedelta(days=7):
             st.warning(msg)
         else:
@@ -311,7 +425,7 @@ def reminders():
         st.download_button(
             "Save calendar reminder",
             cal,
-            "followup.ics",
+            sid + "-followup.ics",
             "text/calendar",
             key="cal" + sid,
             on_click="ignore",

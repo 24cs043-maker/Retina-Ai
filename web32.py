@@ -2,6 +2,7 @@
 
 import base64, uuid, hashlib, json, io
 import casework
+import visit_flow as visit
 import patient_language as language
 from datetime import date, datetime, timezone
 import streamlit as st
@@ -82,7 +83,7 @@ def information_access():
             "Take both eyes separately. Check left and right labels before continuing. The app cannot confirm laterality. Keep the original images for professional review."
         )
         st.caption(
-            "Draft answers last for this session. Switching pages can remove selected files. Upload them again if needed. Save an encrypted backup before leaving."
+            "Use the top navigation to keep your current answers and photographs. Changing patients, starting over or ending the session clears them. Backups include saved visits, not drafts or original photographs."
         )
     if S.get("big33"):
         st.html(
@@ -104,7 +105,11 @@ def summary_download(r):
     locale = S.get("locale33", "English")
     person = {"name": r.get("alias", "Study participant")}
     try:
-        quick = records.report(r, {}, {}, person, summary_language=locale)
+        memo = (r["id"], locale, records.digest(r))
+        if S.get("summary_key37") != memo:
+            S.summary_pdf37 = records.report(r, {}, {}, person, summary_language=locale)
+            S.summary_key37 = memo
+        quick = S.summary_pdf37
     except (ValueError, OSError):
         st.warning(
             "This summary language is unavailable on the host. The original PDF is still available."
@@ -123,6 +128,9 @@ def summary_download(r):
                     else labels[5] + " · " + NAMES[score_index(v["scores"])]
                 )
             )
+        if r["eye"] in ("Right", "Left"):
+            st.write(labels[3 if r["eye"] == "Right" else 2] + " · " + labels[13])
+        st.write(language.next_step(locale, guidance(r)[0]))
         for msg in labels[6:9]:
             st.write(msg)
         st.download_button(
@@ -140,13 +148,35 @@ def summary_download(r):
         for side, v in views(r).items():
             st.write(side + " eye")
             if v.get("quality"):
-                st.json(v["quality"])
+                q = v["quality"]
+                st.caption(
+                    f"{q.get('width', '–')} × {q.get('height', '–')} px · Colour coverage {q.get('coverage', '–')}% · Brightness {q.get('brightness', '–')} / 255 · Fine edges {q.get('edge_percent', '–')}%"
+                )
             if v.get("overlay"):
                 st.image(base64.b64decode(v["overlay"]), width=310)
                 st.caption(
                     "Cyan and amber are research candidates. Coordinates are percentages from the top left. Area is measured on the 1536 × 1024 map. No confirmed lesion counts."
                 )
-                st.json(v["regions"], expanded=False)
+                for name, group in v["regions"].items():
+                    st.write(
+                        name.title()
+                        + " · "
+                        + str(group.get("regions", 0))
+                        + " highlighted regions"
+                    )
+                    if group.get("largest"):
+                        st.dataframe(
+                            pd.DataFrame(group["largest"]).rename(
+                                columns={
+                                    "x_pct": "Across (%)",
+                                    "y_pct": "Down (%)",
+                                    "map_pixels": "Area (px)",
+                                }
+                            ),
+                            hide_index=True,
+                            height="auto",
+                            width="stretch",
+                        )
             if v.get("explanation"):
                 st.image(
                     base64.b64decode(v["explanation"]),
@@ -224,9 +254,13 @@ def edit_profile(pid, person, rows):
                         consent=records.now(),
                     )
                     person.pop("withdrawn", None)
-                    records.audit(S.db, "Profile updated", pid)
+                    records.audit(
+                        S.db, "Profile updated", pid, S.get("staff33", "Session")
+                    )
+                    S.notice37 = "Changes saved. Earlier reports are unchanged."
                     S.editgeneration = S.get("editgeneration", 0) + 1
-                    reset_exam()
+                    if (visit.active() or {}).get("pid") == pid:
+                        reset_exam()
                     casework.sync()
                     st.rerun()
         if person.get("consent"):
@@ -236,8 +270,12 @@ def edit_profile(pid, person, rows):
             ) and st.button("Withdraw permission", key="pause" + pid):
                 person["withdrawn"] = records.now()
                 person["consent"] = ""
-                records.audit(S.db, "Permission withdrawn", pid)
-                reset_exam()
+                records.audit(
+                    S.db, "Permission withdrawn", pid, S.get("staff33", "Session")
+                )
+                S.notice37 = "Processing paused for this patient."
+                if (visit.active() or {}).get("pid") == pid:
+                    reset_exam()
                 casework.sync()
                 st.rerun()
         else:
@@ -249,7 +287,13 @@ def visit_compare(rows):
         return
     with st.expander("Compare visits"):
         visits = sorted(rows, key=lambda r: (r["date"], r.get("created", "")))
-        eye = st.selectbox("Compare eye", ["Left", "Right"])
+        available = [
+            side for side in ("Left", "Right") if any(side in views(r) for r in visits)
+        ]
+        if not available:
+            st.info("This archived report has no eye labels.")
+            return
+        eye = st.selectbox("Compare eye", available)
         timeline = []
         for r in visits:
             v = views(r).get(eye)
@@ -272,17 +316,25 @@ def visit_compare(rows):
         )
         options = [r for r in visits if eye in views(r)]
         if len(options) > 1:
+            first = None
             for i, col in enumerate(st.columns(2)):
                 with col:
+                    choices = [j for j in range(len(options)) if not i or j != first]
                     pick = st.selectbox(
                         "Visit " + str(i + 1),
-                        range(len(options)),
-                        index=0 if not i else len(options) - 1,
+                        choices,
+                        index=0 if not i else len(choices) - 1,
                         format_func=lambda j: (
                             options[j]["date"] + " · " + options[j]["id"]
                         ),
-                        key="visit" + str(i) + options[-1]["id"] + eye,
+                        key="visit"
+                        + str(i)
+                        + options[-1]["id"]
+                        + eye
+                        + ("" if not i else str(first)),
                     )
+                    if not i:
+                        first = pick
                     v = views(options[pick])[eye]
                     if v.get("preview"):
                         st.image(base64.b64decode(v["preview"]), width="stretch")
@@ -340,12 +392,15 @@ def extra_questions(flow):
 def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
-        st.html("""<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V3.3.9</div>
+        st.html("""<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V3.7</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
-        <p class="intro">Explore a fundus photograph, compare two experimental grades and inspect small regions in detail.</p>""")
+        <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>""")
+        active = visit.resume()
+        if active and not S.get("current32"):
+            st.caption("Starting over or choosing the demo replaces the current draft.")
         if st.button(
-            "Start screening",
-            type="primary",
+            "Start another screening" if active else "Start screening",
+            type="secondary" if active else "primary",
             icon=":material/arrow_forward:",
             icon_position="right",
             width="stretch",
@@ -358,6 +413,16 @@ def dashboard():
             S.demo_next = True
             st.switch_page(S.routes32["Predict"])
         st.caption("Research only · Use de-identified images")
+        if st.button(
+            "Back up or restore records" if S.db["patients"] else "Restore a backup",
+            type="tertiary",
+            icon=":material/restore:",
+        ):
+            visit.navigate("Patients", tab37="Backup & restore")
+        if S.db["patients"] and "revision33" not in S:
+            st.caption(
+                "Session only · Download an encrypted backup before closing this tab."
+            )
     with right:
         st.iframe(
             artwork(),
@@ -389,6 +454,8 @@ def dashboard():
     if S.db["rows"]:
         st.subheader("Latest screenings")
         st.dataframe(summary(S.db["rows"][:4]), hide_index=True, width="stretch")
+        if st.button("Open latest report"):
+            visit.open_report(S.db["rows"][0])
 
 
 def summary(rows):
@@ -407,6 +474,25 @@ def summary(rows):
 
 
 def scores(r):
+    st.caption(
+        "SCR-"
+        + r["id"].upper()
+        + " · "
+        + r["date"]
+        + " · "
+        + (r.get("patient") or "Anonymous")
+    )
+    for side, v in views(r).items():
+        result = (
+            "Inconclusive · a clinician needs to check this image"
+            if flags(v)
+            else "Model estimate · " + NAMES[score_index(v["scores"])]
+        )
+        st.write("**" + side + " eye**  ·  " + result)
+    if r["eye"] in ("Left", "Right"):
+        st.caption(
+            ("Right" if r["eye"] == "Left" else "Left") + " eye was not assessed."
+        )
     urgency, specialist, action, reason = guidance(r)
     with st.container(border=True, key="recommendation"):
         st.html('<div class="eyebrow">Suggested eye care</div>')
@@ -459,6 +545,14 @@ def scores(r):
     )
 
     summary_download(r)
+    with st.expander("Detailed scores by eye"):
+        st.caption(
+            "These percentages are model scores. They cannot confirm a diagnosis or exclude disease."
+        )
+        score_details(r)
+
+
+def score_details(r):
     for side, v in views(r).items():
         st.subheader(side + " eye", anchor=False)
         if flags(v):
@@ -473,11 +567,19 @@ def scores(r):
 
 
 def clear_result():
-    for k in ["current32", "overlay32", "map32", "bound32"]:
+    for k in [
+        "current32",
+        "overlay32",
+        "map32",
+        "bound32",
+        "summary_key37",
+        "summary_pdf37",
+    ]:
         S.pop(k, None)
 
 
 def reset_exam():
+    visit.clear_files()
     clear_result()
     S.pop("draft33", None)
     S.pop("exam32", None)
@@ -512,16 +614,13 @@ def predict():
                 S.edit32 = saved
     if "flow32" not in S:
         reset_exam()
-    st.progress(
-        1.0
-        if S.get("current32")
-        else 0.65
-        if S.get("exam32")
-        else 0.35
-        if S.get("patient32")
-        else 0.1
-    )
-    st.subheader("1 · Select patient", anchor=False)
+    visit.progress()
+    if not S.get("patient32"):
+        st.subheader("1 · Select patient", anchor=False)
+    else:
+        st.caption(
+            "Changing the patient clears this visit's active answers and photos. Saved reports stay in History."
+        )
     if S.get("patient32") not in [None, "DEMO", *patients]:
         S.patient32 = None
         reset_exam()
@@ -538,13 +637,16 @@ def predict():
         key="patient32",
         on_change=reset_exam,
     )
-    if st.button("Register a new patient", icon=":material/person_add:"):
-        reset_exam()
-        st.switch_page(S.routes32["Patients"])
+    if not pid and st.button(
+        "Register a new patient", icon=":material/person_add:", type="primary"
+    ):
+        visit.navigate("Patients", tab37="Register patient", fromscreen37=True)
     if not pid:
         st.info(
-            "Register a patient first or choose the demo patient to try the full workflow."
+            "Choose an existing patient above, register a new one or select Demo patient to try the full process."
         )
+        if st.button("Restore a backup"):
+            visit.navigate("Patients", tab37="Backup & restore")
         return
     demo = pid == "DEMO"
     person = (
@@ -558,7 +660,11 @@ def predict():
         else patients[pid]
     )
     if not demo and not person.get("consent"):
-        st.error("This record requires processing and storage permission.")
+        st.error(
+            "Permission is paused. Confirm the updated permissions in the patient record to continue."
+        )
+        if st.button("Open patient record"):
+            visit.navigate("Patients", tab37="Search patients", pick37=pid)
         return
     st.text(
         person["name"]
@@ -571,7 +677,8 @@ def predict():
         st.caption(
             "Fictional demo. The public CC0 left-eye photograph by Mikael Häggström is provided by scikit-image. No history entry is created."
         )
-    st.subheader("2 · Basic questions and examination", anchor=False)
+    if "exam32" not in S:
+        st.subheader("2 · Basic questions and examination", anchor=False)
     flow = S.flow32
     if S.get("exam32", {}).get("pid", pid) != pid:
         reset_exam()
@@ -583,6 +690,8 @@ def predict():
                 S[flow + "day"] = date.fromisoformat(edit["day"])
             if not demo:
                 S[flow + "eye"] = edit["eye"]
+            if not demo:
+                S[flow + "permission"] = edit.get("permission", False)
             fields = {
                 "Sudden vision changes": "urgent",
                 "Other vision symptoms": "symptoms",
@@ -673,9 +782,10 @@ def predict():
                 "Answers saved in this session. Finish the questions before uploading."
             )
             consent = demo or st.checkbox(
-                "I have permission to process this patient's de-identified photograph and save the report in this session.",
+                "I have permission to process this patient's de-identified photograph and save this report.",
                 key=flow + "permission",
             )
+            S.draft33["permission"] = consent
             if st.button(
                 "Continue to images",
                 type="primary",
@@ -684,7 +794,9 @@ def predict():
             ):
                 if not all([eye, sudden, symptoms, prior, day]):
                     st.warning(
-                        "Choose the eye, screening date and an answer to all three questions."
+                        "Please complete the following fields — "
+                        + visit.missing(eye, day, sudden, symptoms, prior)
+                        + "."
                     )
                 elif str(day) > str(date.today()) or (
                     person.get("dob") and str(day) < person["dob"]
@@ -746,14 +858,19 @@ def predict():
         help="Changing the examination clears the active photographs. Saved reports are unchanged.",
     ):
         S.pop("exam32")
+        visit.clear_files()
         S.edit32 = exam
+        S.draft33 = exam
         clear_result()
         st.rerun()
+    sides = ["Right", "Left"] if eye == "Both" else [eye]
+    if S.get("current32"):
+        result_panel(exam, sides, demo)
+        return
     st.subheader("3 · Retinal photographs", anchor=False)
     st.caption(
-        "Use an original colour fundus image, at least 512 pixels per side. A phone needs a retinal adapter. Verify left and right before uploading. Switching pages may clear files."
+        "Use an original colour fundus image, at least 512 pixels per side. A phone needs a retinal adapter. Verify left and right. Photos stay in this active visit while you use the top navigation. Each file must be 12 MB or less."
     )
-    sides = ["Right", "Left"] if eye == "Both" else [eye]
     photos = {}
     inputs = {}
     if demo:
@@ -762,57 +879,8 @@ def predict():
         photos["Left"] = Image.fromarray(data.retina())
         inputs["Left"] = ("Demo retina.png", "demo")
     else:
-        for side in sides:
-            suffix = exam["visit"] + side
-            source = st.radio(
-                side + " eye source",
-                ["Upload image", "Camera"],
-                key=suffix + "src",
-                horizontal=True,
-                on_change=clear_result,
-            )
-            photo = (
-                st.camera_input(
-                    "Capture the " + side.lower() + " fundus photograph",
-                    key=suffix + "cam",
-                    on_change=clear_result,
-                )
-                if source == "Camera"
-                else st.file_uploader(
-                    side + " eye · JPEG or PNG",
-                    type=["jpg", "jpeg", "png"],
-                    max_upload_size=12,
-                    key=suffix + "file",
-                    on_change=clear_result,
-                )
-            )
-            if photo:
-                try:
-                    photos[side] = ai.decode(photo.getvalue())
-                except ValueError as error:
-                    st.error(str(error))
-                    return
-                inputs[side] = (
-                    photo.name[:100] if source != "Camera" else side + "-camera.jpg",
-                    hashlib.sha256(photos[side].tobytes()).hexdigest(),
-                )
-        if len(photos) != len(sides):
-            if S.get("current32") and S.current32["patient"] == pid:
-                st.info(
-                    "Last completed report. Reattach the original photographs to explore them."
-                )
-                scores(S.current32)
-                if st.button("Start new screening"):
-                    start_visit()
-                    st.rerun()
-            return
-        if len(sides) == 2 and (
-            inputs["Right"][1] == inputs["Left"][1]
-            or ai.similar(photos["Right"], photos["Left"])
-        ):
-            st.warning(
-                "These look like the same photograph supplied twice, including a possible copy or reflection. Check the eye labels and select two distinct photos."
-            )
+        photos, inputs = visit.photos(exam, sides)
+        if not photos:
             return
     binding = (exam["visit"], tuple(inputs.items()))
     if S.get("bound32") != binding:
@@ -822,7 +890,7 @@ def predict():
     better = {}
     for side, im in photos.items():
         try:
-            q = ai.check_photo(im)
+            q = ai.check_photo(im) if demo else S.photos37[side]["quality"]
         except ValueError as error:
             st.warning(side + " eye · " + str(error))
             st.info(
@@ -840,6 +908,19 @@ def predict():
         )
         st.caption(
             f"Fine edges {q['edge_percent']}% · Brightness {q['brightness']} / 255 · Technical checks only"
+        )
+    if len(photos) != len(sides):
+        return
+    if not demo:
+        st.text(
+            "Confirm · "
+            + person["name"]
+            + " · "
+            + pid
+            + " · "
+            + day
+            + " · "
+            + ("Both eyes" if eye == "Both" else eye + " eye")
         )
     if (
         not demo
@@ -885,10 +966,8 @@ def predict():
                             model, im, score_index(v["scores"]), max(v["scores"])
                         )
                     )
-                except (ValueError, RuntimeError, ai.Unavailable, OSError):
-                    st.warning(
-                        "An optional preview was unavailable. Only completed views are included."
-                    )
+                except Exception:
+                    v["preview_warning"] = True
             except ValueError as error:
                 st.warning(side + " eye · " + str(error))
                 return
@@ -898,7 +977,7 @@ def predict():
         r = {
             **{k: results[sides[0]][k] for k in ("scores", "review", "fundus")},
             "created": records.now(),
-            "version": "3.3.9",
+            "version": "3.7",
             "eyes": results,
             "id": uuid.uuid4().hex[:12],
             "file": " / ".join(x[0] for x in inputs.values()),
@@ -929,21 +1008,59 @@ def predict():
                 )
                 return
             S.db["rows"].insert(0, r)
-            records.audit(S.db, "Screening saved", r["id"])
+            records.audit(S.db, "Screening saved", r["id"], S.get("staff33", "Session"))
             casework.sync()
         progress.empty()
         S.current32 = r
-    if "current32" not in S:
-        return
+        st.rerun()
+
+
+def result_panel(exam, sides, demo):
     r = S.current32
+    if (
+        r["patient"] != exam["pid"]
+        or r["eye"] != exam["eye"]
+        or r["date"] != exam["day"]
+    ):
+        reset_exam()
+        st.rerun()
     st.subheader("4 · Results and report", anchor=False)
-    st.success(
-        "Fundus check passed · "
-        + ("Demo only" if demo else "Saved to prediction history")
-    )
+    if S.get("sync_error37"):
+        st.warning("The report is in this session only. Download a copy now.")
+    else:
+        st.success(
+            "Fundus check passed · "
+            + ("Demo only" if demo else "Saved to prediction history")
+        )
+    if any(v.get("preview_warning") for v in views(r).values()):
+        st.warning(
+            "An optional image layer was unavailable. The grades and available views are in the report."
+        )
     scores(r)
+    if demo:
+        st.caption(
+            "Demo reports are not stored in History. Download a copy before leaving."
+        )
+    else:
+        if st.button("Open this visit in History"):
+            visit.open_report(r)
+        if "revision33" not in S:
+            st.caption(
+                "Your report is saved for this session. Back it up before leaving."
+            )
+            if st.button("Back up records"):
+                visit.navigate("Patients", tab37="Backup & restore")
     if st.button("Start new screening"):
         start_visit()
+        st.rerun()
+    if not demo:
+        st.caption(
+            "Retaking creates a new visit with the same answers. It keeps the existing report."
+        )
+    if not demo and st.button("Retake photographs"):
+        visit.clear_files()
+        clear_result()
+        S.exam32 = dict(exam, visit=uuid.uuid4().hex[:12])
         st.rerun()
     side = (
         st.radio(
@@ -955,7 +1072,15 @@ def predict():
         if len(sides) > 1
         else sides[0]
     )
-    im = photos[side]
+    if demo:
+        from skimage import data
+
+        im = Image.fromarray(data.retina())
+    else:
+        item = S.get("photos37", {}).get(side)
+        if not item or item["visit"] != exam["visit"]:
+            return
+        im = ai.decode(item["raw"])
     r = r["eyes"][side]
     st.subheader("Image explorer")
     st.caption(
@@ -971,7 +1096,7 @@ def predict():
         with st.spinner("Checking 24 overlapping regions…"):
             try:
                 S.overlay32 = ai.spots(runtime()[1], im)
-                S["layer" + side] = "Red spot candidates"
+                S["layer" + exam["visit"] + side] = "Red spot candidates"
             except Exception:
                 st.warning(
                     "Cannot refresh this layer. The original report remains available."
@@ -984,7 +1109,7 @@ def predict():
                 S.map32 = ai.explain(
                     runtime()[0], im, score_index(r["scores"]), max(r["scores"])
                 )
-                S["layer" + side] = "Score sensitivity"
+                S["layer" + exam["visit"] + side] = "Score sensitivity"
             except Exception:
                 st.warning(
                     "Cannot refresh this layer. The original report remains available."
@@ -1009,7 +1134,7 @@ def predict():
     layer = st.radio(
         "View",
         list(choices),
-        key="layer" + side,
+        key="layer" + exam["visit"] + side,
         index=2 if len(choices) > 2 else 0,
         horizontal=True,
     )
@@ -1035,9 +1160,55 @@ def patients():
         "Use fictional details only. Public sessions are temporary. Save an encrypted backup to reopen them later.",
     )
     people = S.db["patients"]
+    if S.get("fromscreen37") and st.button(
+        "Return to screening", icon=":material/arrow_back:"
+    ):
+        S.pop("fromscreen37", None)
+        visit.navigate("Predict")
+    if "tab37" in S:
+        S.patient_tab37 = S.pop("tab37")
+    if "pick37" in S:
+        S.patient_search37 = ""
+        S.patient_record37 = S.pop("pick37")
+    if S.get("trashed_patient37") and st.button("Undo patient deletion"):
+        try:
+            S.db = visit.restore_patient(S.db, S.trashed_patient37)
+        except ValueError as exc:
+            st.warning(str(exc))
+        else:
+            pid = S.pop("trashed_patient37")[0]
+            records.audit(S.db, "Patient restored", pid)
+            S.pick37 = pid
+            S.tab37 = "Search patients"
+            casework.sync()
+            st.rerun()
     reg, search, store = st.tabs(
-        ["Register patient", "Search patients", "Backup & restore"]
+        ["Register patient", "Search patients", "Backup & restore"],
+        key="patient_tab37",
+        on_change="rerun",
     )
+    with reg:
+        new_pid = S.get("last_registered32")
+        if S.pop("just_registered33", False) and new_pid in people:
+            st.success(
+                "Registered " + new_pid + ". Continue to the screening questions."
+            )
+        if (
+            new_pid in people
+            and people[new_pid].get("consent")
+            and st.button(
+                "Start screening for " + people[new_pid]["name"],
+                key="screen_registered" + new_pid,
+                icon=":material/add_a_photo:",
+                type="primary",
+            )
+        ):
+            S.pop("fromscreen37", None)
+            start_visit(new_pid)
+            st.switch_page(S.routes32["Predict"])
+        st.caption(
+            "Enter a name or study alias and either age or birth date. Contact and medical details are optional."
+        )
     with (
         reg,
         st.form("register32" + str(S.get("generation33", 0)), clear_on_submit=False),
@@ -1098,53 +1269,77 @@ def patients():
                     consent=datetime.now(timezone.utc).isoformat(),
                 )
                 S.last_registered32 = pid
-                records.audit(S.db, "Registered", pid)
+                records.audit(S.db, "Registered", pid, S.get("staff33", "Session"))
                 S.generation33 = S.get("generation33", 0) + 1
                 S.just_registered33 = True
                 casework.sync()
                 st.rerun()
-    with reg:
-        if S.pop("just_registered33", False):
-            pid = S.last_registered32
-            st.success("Registered " + pid + ". Continue to the screening questions.")
-    with reg:
-        new_pid = S.get("last_registered32")
-        if new_pid in people and st.button(
-            "Start screening for " + people[new_pid]["name"],
-            key="screen_registered",
-            icon=":material/add_a_photo:",
-        ):
-            start_visit(new_pid)
-            st.switch_page(S.routes32["Predict"])
     with search:
-        query = st.text_input("Search by ID, name, phone or email").lower().strip()
+        query = (
+            st.text_input("Search by ID, name, phone or email", key="patient_search37")
+            .lower()
+            .strip()
+        )
         matches = [
             k
             for k, p in people.items()
             if query in " ".join([k, p["name"], p["phone"], p["email"]]).lower()
         ]
         if not matches:
-            st.info("No matching records in this session.")
+            st.info("No matching records. Check your search or use Register patient.")
         else:
+            if S.get("patient_record37") not in matches:
+                S.patient_record37 = matches[0]
             pid = st.selectbox(
                 "Patient record",
                 matches,
                 format_func=lambda k: k + " · " + people[k]["name"],
+                key="patient_record37",
             )
-            if st.button("Screen selected patient", icon=":material/add_a_photo:"):
+            if st.button(
+                "Screen selected patient",
+                icon=":material/add_a_photo:",
+                disabled=not people[pid].get("consent"),
+            ):
                 start_visit(pid)
                 st.switch_page(S.routes32["Predict"])
-            st.json(people[pid], expanded=False)
+            person = people[pid]
+            with st.expander("Patient details"):
+                st.text(person["name"] + " · " + pid)
+                for label, field in [
+                    ("Date of birth", "dob"),
+                    ("Recorded age", "age"),
+                    ("Phone", "phone"),
+                    ("Email", "email"),
+                    ("Address", "address"),
+                    ("Gender", "gender"),
+                    ("Diabetes", "diabetes"),
+                    ("Duration", "duration"),
+                    ("Medical history", "medical"),
+                    ("Eye history", "eyes"),
+                ]:
+                    if person.get(field):
+                        st.text(label + " · " + person[field])
+                st.caption(
+                    "Permission recorded"
+                    if person.get("consent")
+                    else "Permission withdrawn"
+                )
             rows = [r for r in S.db["rows"] if r["patient"] == pid]
             edit_profile(pid, people[pid], rows)
             visit_compare(rows)
             st.write(f"{len(rows)} linked screenings")
             if rows:
                 st.dataframe(summary(rows), hide_index=True)
+                if st.button("View patient history"):
+                    visit.navigate("History", open37=pid)
             notes = [
                 e for e in S.db.get("reviews", []) if e["id"] in {r["id"] for r in rows}
             ]
-            archive = records.patient_zip(people[pid], rows, notes)
+
+            def archive():
+                return records.patient_zip(person, rows, notes)
+
             stamp = hashlib.sha256(
                 records.as_text([people[pid], rows, notes])
             ).hexdigest()
@@ -1174,18 +1369,24 @@ def patients():
                     subset = dict(patients={pid: people[pid]}, rows=rows, reviews=notes)
                     st.download_button(
                         "Download encrypted patient backup",
-                        records.backup(subset, secret),
+                        lambda: records.backup(subset, secret),
                         pid + ".rvault",
                         key="private" + pid,
                         on_click=exported,
                     )
             ok = S.get("exported32") == stamp
+            st.caption(
+                "Download the latest patient ZIP or encrypted patient copy to enable deletion. You can undo the most recent deletion in this session."
+            )
             sure = st.checkbox(
                 "I saved the latest export and want to delete this patient and linked screenings.",
                 disabled=not ok,
                 key="confirm" + stamp,
             )
             if st.button("Delete patient and history", disabled=not (ok and sure)):
+                S.trashed_patient37 = (pid, people[pid], rows, notes)
+                S.pop("summary_pdf37", None)
+                S.pop("summary_key37", None)
                 del people[pid]
                 S.db["rows"] = [r for r in S.db["rows"] if r["patient"] != pid]
                 S.db["reviews"] = [
@@ -1195,8 +1396,10 @@ def patients():
                 ]
                 S.pop("trash33", None)
                 S.pop("trashnotes33", None)
-                records.audit(S.db, "Patient deleted", pid)
-                reset_exam()
+                records.audit(S.db, "Patient deleted", pid, S.get("staff33", "Session"))
+                S.notice37 = "Patient removed. You can undo this on the Patients page."
+                if (visit.active() or {}).get("pid") == pid:
+                    reset_exam()
                 casework.sync()
                 st.rerun()
     with store:
@@ -1207,35 +1410,98 @@ def patients():
             with st.expander("Session activity"):
                 st.dataframe(S.db["events"][::-1], hide_index=True)
         st.write(
-            "A backup includes every session record and PDF. Your passphrase is required to restore it. Use a new session to import."
+            "Backups contain saved patient records, reports and review notes. Keep the file and passphrase separately. They cannot be recovered for you."
         )
+        existing = bool(people or S.db["rows"])
+        nonce = str(S.get("vaultgen37", 0))
         pw = st.text_input(
-            "Backup passphrase (12+ characters)", type="password", max_chars=256
+            "Backup passphrase (12+ characters)",
+            type="password",
+            max_chars=256,
+            key="vaultpw" + nonce,
         )
-        if len(pw) >= 12 and (people or S.db["rows"]):
-            st.download_button(
-                "Save encrypted backup",
-                records.backup(S.db, pw),
-                "RetinaAI.rvault",
-                on_click="ignore",
+        if len(pw) < 12:
+            st.caption(
+                "Enter at least 12 characters and press Enter to enable downloads or restoration."
             )
-        if not people and not S.db["rows"]:
-            upload = st.file_uploader(
-                "Restore your encrypted backup", type="rvault", max_upload_size=32
+        if existing:
+            if len(pw) >= 12:
+                st.download_button(
+                    "Save encrypted backup",
+                    lambda db=S.db, secret=pw: records.backup(db, secret),
+                    "RetinaAI.rvault",
+                    on_click="ignore",
+                    key="fullvault" + nonce,
+                )
+            st.caption(
+                "You can also add records from an existing backup. Conflicting records are never overwritten."
             )
-            if st.button("Restore records", disabled=not upload or len(pw) < 12):
-                try:
-                    db = records.restore(upload.getvalue(), pw)
-                except Exception:
-                    st.error("Cannot open backup. Check the file and passphrase.")
+        upload = st.file_uploader(
+            "Restore your encrypted backup",
+            type="rvault",
+            max_upload_size=32,
+            key="vaultsource" + nonce,
+        )
+        if st.button(
+            "Check backup" if existing else "Restore records",
+            disabled=not upload or len(pw) < 12,
+        ):
+            S.pop("pending37", None)
+            try:
+                db = records.restore(upload.getvalue(), pw)
+            except Exception:
+                st.error(
+                    "Cannot open backup. Check the file and passphrase. No changes were made."
+                )
+            else:
+                if existing:
+                    try:
+                        visit.merge(S.db, db)
+                    except ValueError as exc:
+                        st.error(str(exc))
+                    else:
+                        S.pending37 = (hashlib.sha256(upload.getvalue()).digest(), db)
                 else:
-                    S.db = db
-                    S.pop("trash33", None)
-                    S.pop("trashnotes33", None)
-                    reset_exam()
-                    records.audit(S.db, "Backup restored", "Workspace")
-                    casework.sync()
+                    apply_import(db)
+        if S.get("pending37"):
+            digest, incoming = S.pending37
+            if not upload or hashlib.sha256(upload.getvalue()).digest() != digest:
+                S.pop("pending37")
+            else:
+                st.info(
+                    f"Backup contains {len(incoming['patients'])} patients and {len(incoming['rows'])} reports. Identical records will be skipped. Existing reports and permissions stay unchanged."
+                )
+                if st.button("Add records to workspace", type="primary"):
+                    try:
+                        combined = visit.merge(S.db, incoming)
+                    except ValueError as exc:
+                        st.error(str(exc))
+                    else:
+                        apply_import(combined)
+                if st.button("Cancel import"):
+                    S.pop("pending37")
+                    S.vaultgen37 = S.get("vaultgen37", 0) + 1
                     st.rerun()
+
+
+def apply_import(db):
+    S.db = db
+    for k in (
+        "trash33",
+        "trashnotes33",
+        "pending37",
+        "trashed_patient37",
+        "downloaded33",
+        "exported32",
+        "last_registered32",
+    ):
+        S.pop(k, None)
+    S.vaultgen37 = S.get("vaultgen37", 0) + 1
+    S.tab37 = "Search patients"
+    S.notice37 = f"Workspace updated · {len(db['patients'])} patients and {len(db['rows'])} screenings."
+    records.audit(S.db, "Backup restored", "Workspace", S.get("staff33", "Session"))
+    casework.sync()
+    st.rerun()
 
 
 def history():
@@ -1244,15 +1510,36 @@ def history():
         "Prediction history",
         "Search the current session. Demo results are never added.",
     )
+    if "open37" in S:
+        S.filter_epoch37 = S.get("filter_epoch37", 0) + 1
+        S.history_query37 = S.pop("open37")
+        S.pop("queue37", None)
+    suffix = str(S.get("filter_epoch37", 0))
     a, b, c = st.columns(3)
-    query = a.text_input("Image name, patient ID or report ID").casefold()
-    label = b.selectbox("Consensus grade", ["All grades", *NAMES])
-    when = c.date_input("Screening date", value=None)
-    d, e = st.columns(2)
-    side = d.selectbox("Eye", ["Either", "Right", "Left"])
-    status = e.selectbox(
-        "Model status", ["All results", "Inconclusive", "Models agree, clear lead"]
+    query = (
+        a.text_input(
+            "Name, image, patient ID or report ID",
+            key="filterq" + suffix,
+            value=S.get("history_query37", ""),
+        )
+        .casefold()
+        .strip()
     )
+    S.history_query37 = query
+    label = b.selectbox(
+        "Consensus grade", ["All grades", *NAMES], key="filterlabel" + suffix
+    )
+    when = c.date_input("Screening date", value=None, key="filterdate" + suffix)
+    d, e = st.columns(2)
+    side = d.selectbox("Eye", ["Either", "Right", "Left"], key="filterside" + suffix)
+    status = e.selectbox(
+        "Model status",
+        ["All results", "Inconclusive", "Models agree, clear lead"],
+        key="filterstatus" + suffix,
+    )
+    if st.button("Clear filters", type="tertiary"):
+        S.open37 = ""
+        st.rerun()
     if S.get("trash33") and st.button("Undo last screening deletion"):
         old = S.trash33
         if (
@@ -1271,7 +1558,9 @@ def history():
         else:
             st.warning("Patient missing or workspace full.")
     pool = casework.reminders()
-    rows = list(records.filtered(pool, query, label, when, side, status))
+    rows = list(
+        records.filtered(pool, query, label, when, side, status, S.db["patients"])
+    )
     if not rows:
         st.info("No matching screenings.")
         st.page_link(
@@ -1317,9 +1606,19 @@ def history():
                 st.success("Exact stored PDF match")
             else:
                 st.warning("Different file or an edited version.")
+    patient = S.db["patients"].get(r["patient"])
+    if patient:
+        st.text(patient["name"] + " · " + r["patient"])
+        if st.button("Open patient record"):
+            visit.navigate("Patients", tab37="Search patients", pick37=r["patient"])
+        if patient.get("consent") and st.button("Start follow-up screening"):
+            start_visit(r["patient"])
+            st.switch_page(S.routes32["Predict"])
     if r["details"]:
         with st.expander("Examination details"):
-            st.json(r["details"])
+            for name, value in r["details"].items():
+                if value:
+                    st.text(name + " · " + str(value))
     scores(r)
     casework.review_panel(r)
     downloaded = S.get("downloaded33") == records.digest(r)
@@ -1336,12 +1635,16 @@ def history():
         and st.button("Delete screening")
     ):
         S.trash33 = r
+        S.pop("summary_key37", None)
+        S.pop("summary_pdf37", None)
         S.trashnotes33 = [i for i in S.db.get("reviews", []) if i["id"] == r["id"]]
         S.db["reviews"] = [i for i in S.db.get("reviews", []) if i["id"] != r["id"]]
         records.audit(S.db, "Screening removed", r["id"])
         S.db["rows"].remove(r)
         casework.sync()
-        clear_result()
+        if S.get("current32", {}).get("id") == r["id"]:
+            reset_exam()
+        S.open37 = ""
         st.rerun()
 
 
@@ -1499,7 +1802,7 @@ def information():
     title(
         "Research",
         "Model information",
-        "V3.3.9 uses the verified 3.1 portable models on the server. This is a software upgrade with no new training.",
+        "V3.7 uses the verified 3.1 portable models on the server. This is a software upgrade with no new training.",
     )
     a, b = st.columns(2)
     for col, name, accuracy, mild, external in [
@@ -1545,7 +1848,7 @@ def information():
 
 def about():
     title(
-        "RetinaAI 3.3.9",
+        "RetinaAI 3.7",
         "About the project",
         "A non-commercial student research project for exploring diabetic retinopathy grading.",
     )
@@ -1692,14 +1995,24 @@ def run():
     if st.query_params.get("service") == "provision":
         provision()
         return
+    if page.title != "Patients":
+        S.pop("pending37", None)
     top_bar(routes, page)
     casework.access()
     casework.sync(load=True)
     if casework.user() and casework.settings().get("database"):
         st.caption(
-            "Encrypted staff storage is active. Patient records and reports persist after sign-out."
+            "Encrypted staff storage · "
+            + (
+                "Shared with your configured team"
+                if casework.user().get("team")
+                else "Private to this account"
+            )
+            + " · Saved records persist after sign-out."
         )
     information_access()
+    if S.get("notice37") and not S.get("sync_error37"):
+        st.success(S.pop("notice37"))
     page.run()
     casework.sync()
     footer()

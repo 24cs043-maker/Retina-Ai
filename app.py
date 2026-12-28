@@ -1,4 +1,4 @@
-"""RetinaAI 3.3.9 multilingual private inference web app and local workstation."""
+"""RetinaAI 3.7 multilingual private inference web app and local workstation."""
 
 from pathlib import Path
 import streamlit as st
@@ -15,6 +15,7 @@ if not (Path(__file__).resolve().parent / "model" / "final_model.keras").is_file
         "screening_pdf",
         "cloud_records",
         "casework",
+        "visit_flow",
         "web32",
     )
 
@@ -212,7 +213,13 @@ def main():
     add("RetinaAI", "Dashboard", dashboard, "dashboard", "home")
     if role != "Analyst":
         add("RetinaAI", "Patients", "workstation/6_Patients.py", "groups", "Patients")
-        add("RetinaAI", "New screening", "workstation/1_Predict.py", "add_a_photo", "Predict")
+        add(
+            "RetinaAI",
+            "New screening",
+            "workstation/1_Predict.py",
+            "add_a_photo",
+            "Predict",
+        )
         if role == "Clinician":
             add("Care", "Clinician review", care.review, "fact_check", "Review")
         for args in [

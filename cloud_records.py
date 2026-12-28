@@ -62,9 +62,16 @@ def duplicate(people, name, phone, email, skip=None):
 
 
 def filtered(
-    rows, query="", label="All grades", day=None, side="Either", status="All results"
+    rows,
+    query="",
+    label="All grades",
+    day=None,
+    side="Either",
+    status="All results",
+    patients=None,
 ):
     for r in rows:
+        alias = (patients or {}).get(r["patient"], {}).get("name", "")
         if day and str(day) != r["date"]:
             continue
         matches = {}
@@ -73,7 +80,9 @@ def filtered(
                 continue
             if (
                 query.strip().casefold()
-                not in (v["file"] + " " + r["patient"] + " SCR-" + r["id"]).casefold()
+                not in (
+                    v["file"] + " " + r["patient"] + " SCR-" + r["id"] + " " + alias
+                ).casefold()
             ):
                 continue
             if label not in ("All grades", NAMES[score_index(v["scores"])]):
@@ -175,6 +184,8 @@ def restore(blob, password):
         or len(rows) > 40
     ):
         raise ValueError()
+    from datetime import date
+
     for k, v in patients.items():
         if (
             not re.fullmatch("P[0-9a-f]{10}", k)
@@ -184,8 +195,6 @@ def restore(blob, password):
         ):
             raise ValueError()
         if v.get("dob"):
-            from datetime import date
-
             if not date(1900, 1, 1) <= date.fromisoformat(v["dob"]) <= date.today():
                 raise ValueError()
         if v.get("age") and not (v["age"].isdecimal() and 0 <= int(v["age"]) <= 130):
@@ -208,6 +217,15 @@ def restore(blob, password):
             r["pdf"], validate=True
         ).startswith(b"%PDF-"):
             raise ValueError()
+        if (
+            r["demo"]
+            or r["eye"]
+            not in ("Right", "Left", "Both", "Unknown", "Not specified", "Unspecified")
+            or not isinstance(r.get("created", ""), str)
+        ):
+            raise ValueError()
+        if r["eye"] == "Both" and "eyes" not in r:
+            raise ValueError()
         if "eyes" in r:
             expected = {"Right", "Left"} if r["eye"] == "Both" else {r["eye"]}
             if not expected <= {"Right", "Left"} or set(r["eyes"]) != expected:
@@ -218,11 +236,17 @@ def restore(blob, password):
             for k in ("scores", "review"):
                 a = v[k]
                 if (
-                    len(a) != 5
-                    or not all(math.isfinite(v) and 0 <= v <= 1 for v in a)
+                    not isinstance(a, list)
+                    or len(a) != 5
+                    or not all(
+                        type(v) in (float, int) and math.isfinite(v) and 0 <= v <= 1
+                        for v in a
+                    )
                     or abs(sum(a) - 1) > 0.005
                 ):
                     raise ValueError()
+        if r.get("priority") and r["priority"] != guidance(r)[0]:
+            raise ValueError()
         if r.get("priority") and r["priority"] not in (
             "Immediate",
             "Prompt specialist review",
@@ -231,8 +255,6 @@ def restore(blob, password):
             "Professional review required",
         ):
             raise ValueError()
-        from datetime import date
-
         if (
             date.fromisoformat(r["date"]) > date.today()
             or patients.get(r["patient"], {}).get("dob", "") > r["date"]
@@ -244,8 +266,28 @@ def restore(blob, password):
             if not isinstance(value, (str, type(None))):
                 raise ValueError()
         for v in views(r).values():
-            if v.get("overlay") and not isinstance(v.get("regions"), dict):
+            if "quality" in v and not isinstance(v["quality"], dict):
                 raise ValueError()
+            if v.get("overlay"):
+                if not isinstance(v.get("regions"), dict):
+                    raise ValueError()
+                for name, group in v["regions"].items():
+                    if (
+                        name not in ("cyan", "amber")
+                        or not isinstance(group, dict)
+                        or type(group.get("regions")) is not int
+                    ):
+                        raise ValueError()
+                    largest = group.get("largest", [])
+                    if not isinstance(largest, list) or len(largest) > 20:
+                        raise ValueError()
+                    for mark in largest:
+                        if (
+                            not 0 <= mark["x_pct"] <= 100
+                            or not 0 <= mark["y_pct"] <= 100
+                            or not 0 < mark["map_pixels"] <= 1536 * 1024
+                        ):
+                            raise ValueError()
             for key in ("overlay", "explanation", "preview"):
                 if key in v:
                     from PIL import Image
@@ -254,7 +296,7 @@ def restore(blob, password):
                     with Image.open(io.BytesIO(raw), formats=("JPEG",)) as im:
                         if max(im.size) > 1536:
                             raise ValueError()
-                        im.verify()
+                        im.load()
     result = dict(patients=patients, rows=rows)
     for name in ("events", "reviews"):
         if name in records:

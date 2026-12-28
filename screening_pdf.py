@@ -173,7 +173,9 @@ def wrap(val, width, size, font="Helvetica"):
     return lines
 
 
-def report(r, original, enhanced, patient=None, *, summary_language=None):
+def report(
+    r, original, enhanced, patient=None, *, summary_language=None, review_entry=None
+):
     """Keep IDs, answers, pixels and per-eye scores from the same submitted examination."""
     p = patient or {}
     d = r.get("details", {})
@@ -217,7 +219,7 @@ def report(r, original, enhanced, patient=None, *, summary_language=None):
         text(
             512,
             806,
-            "01 / 01" if summary_language else f"0{n} / 07",
+            "01 / 01" if summary_language or review_entry else f"0{n} / 07",
             10,
             "#FFFFFF",
             True,
@@ -228,7 +230,16 @@ def report(r, original, enhanced, patient=None, *, summary_language=None):
         box(40, 57, 515, 1, teal)
         text(40, 37, "RetinaAI   /   " + number + "     ·     " + r["date"], 9, gray)
         text(
-            485, 37, "Summary" if summary_language else f"Page {n} of 7", 9, gray, True
+            485,
+            37,
+            "Review"
+            if review_entry
+            else "Summary"
+            if summary_language
+            else f"Page {n} of 7",
+            9,
+            gray,
+            True,
         )
 
     def table(y, rows, minheight=29):
@@ -277,6 +288,34 @@ def report(r, original, enhanced, patient=None, *, summary_language=None):
             maxlen=220 if h > 32 else max(10, int(w / 8)),
         )
 
+    if review_entry:
+        label = "STAFF REVIEW  /  RESEARCH RECORD"
+        page(1, "Clinician review and referral")
+        e = review_entry
+        y = table(
+            664,
+            [
+                ("Patient ID", r["patient"]),
+                ("Visit", r["date"] + " / " + r["eye"]),
+                ("Reviewer account", e["reviewer"]),
+                ("Recorded", e["at"]),
+                ("Decision", e["decision"]),
+                ("Independent findings", e["findings"]),
+                ("Plan and referral notes", e["plan"]),
+                ("Destination", e.get("referral")),
+                ("Follow-up", e.get("due")),
+            ],
+            30,
+        )
+        if y < 128:
+            raise ValueError("Text exceeds the available space")
+        body(
+            y - 22,
+            "Keep this addendum with the original screening report. No appointment was booked or prescription issued. The workspace receipt does not replace a clinician signature.",
+            size=9,
+        )
+        c.save()
+        return buf.getvalue()
     if summary_language:
         labels = language.LANG[summary_language]
         page(1, labels[1])
@@ -299,10 +338,21 @@ def report(r, original, enhanced, patient=None, *, summary_language=None):
                 labels[12] if flags(v) else labels[5] + " - " + NAMES[top(v["scores"])],
                 12,
             )
-        y = body(y - 46, action, size=12, color=ink)
-        y = body(y - 18, reason, size=11)
+        if len(by_eye) == 1 and r["eye"] in ("Right", "Left"):
+            y -= 32
+            text(45, y, labels[3 if r["eye"] == "Right" else 2], 12, gray)
+            text(205, y, labels[13], 11, gray)
+        if summary_language != "English":
+            y = body(
+                y - 30,
+                language.next_step(summary_language, urgency),
+                size=12,
+                color=teal,
+            )
+        y = body(y - 24, action, size=11, color=ink)
+        y = body(y - 10, reason, size=10)
         for line in labels[6:9]:
-            y = body(y - 17, line, size=12, color=teal)
+            y = body(y - 12, line, size=12, color=teal)
         body(y - 22, URGENT, size=10)
         c.save()
         return buf.getvalue()
@@ -506,7 +556,7 @@ def report(r, original, enhanced, patient=None, *, summary_language=None):
         y -= 250
     body(
         y - 4,
-        "Model version 3.1 portable   /   RetinaAI web 3.3.9. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
+        "Model version 3.1 portable   /   RetinaAI web 3.7. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
         size=10,
     )
     page(5, "Result interpretation")
