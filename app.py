@@ -4,8 +4,27 @@ from pathlib import Path
 import streamlit as st
 
 if not (Path(__file__).resolve().parent / "model" / "final_model.keras").is_file():
-    from web32 import run
-    run()
+    import importlib
+    import sys
+
+    # A warm Streamlit worker can retain imported modules across a Git sync.
+    # Refresh the report and UI together, in dependency order, once per change.
+    web_modules = ("screening_pdf", "cloud_records", "web32")
+
+    @st.cache_resource(show_spinner=False, max_entries=1)
+    def web_entry(revision):
+        for name in web_modules:
+            if name in sys.modules:
+                importlib.reload(sys.modules[name])
+            else:
+                importlib.import_module(name)
+        return sys.modules["web32"].run
+
+    revision = tuple(
+        Path(__file__).with_name(name + ".py").stat().st_mtime_ns
+        for name in web_modules
+    )
+    web_entry(revision)()
     st.stop()
 
 from utils.language import tr
