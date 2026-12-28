@@ -67,3 +67,42 @@ p.intro{font-size:17px;line-height:1.65;color:#46626b;margin:15px 0 6px}
 .stMain :is(h2,h3){overflow-wrap:anywhere}
 }
 @media(prefers-reduced-motion:reduce){.stMain button:hover{transform:none}.stMain *{scroll-behavior:auto!important;transition-duration:0s!important}}
+
+/* A common glass header and restrained fundus illustration on every workspace page. */
+.stApp{background:radial-gradient(ellipse 60% 75% at 100% 5%,#ffe1cbac,transparent),radial-gradient(ellipse 65% 68% at 3% 88%,#ceefe7,transparent),linear-gradient(115deg,#ecf7f6 0%,#fdfdf9 62%,#f1f9f9);color:#113547}
+.stApp:after{content:"";pointer-events:none;position:fixed;z-index:0;width:94vmin;aspect-ratio:1;left:-42vmin;bottom:-29vmin;border-radius:100%;background:var(--retina) 71% 50% /248% auto;opacity:.085;mix-blend-mode:multiply;filter:saturate(.65);mask-image:radial-gradient(#000 8%,transparent 70%);transition:transform .9s ease}
+.stApp:has(.stMain :is(button,a):hover):after{transform:scale(1.07) rotate(4deg)}
+.stMainBlockContainer{max-width:1250px;padding-top:3.7rem}
+.st-key-topbar{border-radius:20px;background:#ffffffd9;padding:12px 18px;box-shadow:0 10px 36px #1559650d;margin-bottom:0}
+.st-key-page_intro{isolation:isolate;position:relative;overflow:hidden;padding:26px 27% 24px 30px;border:1px solid #fff;border-radius:24px;background:linear-gradient(105deg,#fffffff0,#f4fffeab 68%,#fff0e1ad);box-shadow:0 12px 38px #07474c0a;gap:5px!important}
+.st-key-page_intro h1{font-size:clamp(30px,3.3vw,46px);line-height:1.1;padding:.35rem 0 .2rem}
+.st-key-page_intro:after,.st-key-page_intro:before{content:"";position:absolute;z-index:-1;pointer-events:none;aspect-ratio:1;top:50%;right:3%;width:21%;transform:translateY(-50%);border-radius:50%;transition:transform .8s ease}
+.st-key-page_intro:before{background:repeating-conic-gradient(#087b7945 0deg .6deg,transparent .8deg 4deg);mask:radial-gradient(closest-side,transparent 85%,black 86% 91%,transparent 92%,black 93%,transparent 94%)}
+.st-key-page_intro:after{right:5.5%;width:16%;background:var(--retina) 72% 49% /256% auto;box-shadow:0 0 0 5px #ffffffc4,0 6px 34px #be501844;opacity:.92}
+.st-key-page_intro:hover:after{transform:translateY(-50%) scale(1.07) rotate(6deg)}
+.st-key-page_intro:hover:before{transform:translateY(-50%) rotate(-8deg)}
+.st-key-recommendation{background:linear-gradient(120deg,#ecfffb,#fff)!important;border:1px solid #c1e3d9!important}
+.stMain [data-testid="stCaptionContainer"] p{color:#435d67}
+.stMain [data-testid="stAlert"]{border-radius:16px}
+.stMain :is([data-testid=stFileUploaderDropzone], [data-baseweb=input], [data-baseweb=textarea]){border-radius:12px}
+.stMain [data-testid=stExpander] summary{min-height:44px}
+@media(max-width:740px){
+.st-key-topbar{padding:10px 6px}
+.st-key-page_intro{padding:20px}
+.st-key-page_intro h1{padding-right:22%;font-size:28px}
+.st-key-page_intro:before,.st-key-page_intro:after{top:45px}
+.st-key-page_intro:after{opacity:.78}
+.stMainBlockContainer{padding-top:3.4rem}
+.stMain .st-key-visit_action{position:sticky;bottom:8px;z-index:5;background:#ffffffef;border-radius:16px;box-shadow:0 5px 20px #003d4221;padding:6px}
+}
+@media(prefers-reduced-motion:reduce){.stApp:after,.st-key-page_intro:after,.st-key-page_intro:before{transition:none!important;transform:none}}
+@media(prefers-reduced-motion:reduce){.st-key-page_intro:before,.st-key-page_intro:after,.st-key-page_intro:hover:before,.st-key-page_intro:hover:after{transform:translateY(-50%)!important}.stApp:after{transform:none!important}}
+.st-key-quick42{justify-content:flex-end;align-items:center}
+.st-key-quick42>div:first-child{margin-right:auto}
+.st-key-quick42 button{border-radius:30px;border-color:#c9e2df;background:#ffffffa8;min-height:38px}
+.st-key-quick42 p{color:#325963;font-size:13px}
+.st-key-page_intro [data-testid=stCaptionContainer] p{line-height:1.5;color:#345860;margin-top:.3rem}
+@media(max-width:740px){.st-key-quick42{justify-content:flex-start}.st-key-quick42 button{padding:.3rem .44rem}.st-key-quick42 button p{font-size:12px}.st-key-quick42>div:first-child{width:100%}}
+.st-key-quick42 [data-testid=stCaptionContainer]{min-width:0}
+.st-key-page_intro .eyebrow{padding-bottom:3px}
+@media print{.st-key-quick42,.st-key-topbar,.st-key-footbar,.stButton,.stDownloadButton,.stApp:after,.stApp:before{display:none!important} .stApp{background:white} .stMain{overflow:visible}}

@@ -138,6 +138,9 @@ def shaped(canvas, x, y, value, size, color):
     for word, face, advance in spans:
         draw.text((dx, baseline), word, font=face, anchor="ls", fill=color)
         dx += advance
+    # Carry searchable Unicode alongside the shaped image for compatible PDF readers.
+    actual = ("FEFF" + value.encode("utf-16-be").hex()).upper()
+    canvas.addLiteral("/Span << /ActualText <" + actual + "> >> BDC")
     canvas.drawImage(
         ImageReader(im),
         x - 1,
@@ -146,6 +149,7 @@ def shaped(canvas, x, y, value, size, color):
         im.height / 4,
         mask=[255] * 6,
     )
+    canvas.addLiteral("EMC")
 
 
 # Plain-language equivalents of the existing review paths, with technical details retained.
@@ -197,3 +201,121 @@ def next_step(locale, priority):
         "Professional review required",
     )
     return NEXT_STEPS[locale][priorities.index(priority)]
+
+
+# Patient-facing reading aid. Keep the English original for review.
+COPY = {
+    "date": (
+        "Screening date",
+        "ತಪಾಸಣೆ ದಿನಾಂಕ",
+        "जाँच की तारीख",
+        "పరీక్ష తేదీ",
+        "பரிசோதனை தேதி",
+    ),
+    "patient": ("Patient ID", "ರೋಗಿಯ ಸಂಖ್ಯೆ", "रोगी की आईडी", "రోగి సంఖ్య", "நோயாளி எண்"),
+    "specialist": (
+        "Suggested specialist",
+        "ಸೂಚಿಸಿದ ತಜ್ಞರು",
+        "सुझाए गए विशेषज्ञ",
+        "సూచించిన నిపుణులు",
+        "பரிந்துரைத்த நிபுணர்",
+    ),
+    "priority": ("Priority", "ಮುಂದಿನ ಕ್ರಮ", "अगला कदम", "తదుపరి చర్య", "அடுத்த படி"),
+    "eye": (
+        "Which eye was photographed?",
+        "ಯಾವ ಕಣ್ಣಿನ ಚಿತ್ರ ತೆಗೆದಿದ್ದಾರೆ?",
+        "किस आँख की तस्वीर ली गई?",
+        "ఏ కన్ను ఫోటో తీశారు?",
+        "எந்தக் கண்ணைப் படம் எடுத்தீர்கள்?",
+    ),
+    "sudden": (
+        "Sudden symptoms",
+        "ಹಠಾತ್ ದೃಷ್ಟಿ ನಷ್ಟ, ಹೊಸ ಬೆಳಕಿನ ಹೊಳಪು, ಅನೇಕ ಹೊಸ ತೇಲುವ ಚುಕ್ಕೆಗಳು ಅಥವಾ ಪರದೆಯಂತಹ ನೆರಳು ಇದೆಯೇ?",
+        "क्या अचानक दृष्टि गई है, नई चमक, कई नए तैरते धब्बे या पर्दे जैसी छाया दिखी है?",
+        "అకస్మాత్తుగా చూపు పోవడం, కొత్త వెలుగులు, చాలా కొత్త తేలే మచ్చలు లేదా తెరలాంటి నీడ కనిపించిందా?",
+        "திடீர் பார்வை இழப்பு, புதிய ஒளி மின்னல்கள், பல புதிய மிதக்கும் புள்ளிகள் அல்லது திரை போன்ற நிழல் உள்ளதா?",
+    ),
+    "other": (
+        "Other symptoms",
+        "ನಿರಂತರ ಮಸುಕಾದ ದೃಷ್ಟಿಯಂತಹ ಬೇರೆ ತೊಂದರೆ ಇದೆಯೇ?",
+        "लगातार धुंधला दिखने जैसी कोई और समस्या है?",
+        "నిరంతరం మసక చూపు వంటి ఇతర సమస్యలు ఉన్నాయా?",
+        "தொடர்ந்து மங்கலான பார்வை போன்ற பிற பிரச்சினைகள் உள்ளனவா?",
+    ),
+    "prior": (
+        "Previous treatment",
+        "ಹಿಂದೆ ರೆಟಿನಾ ಚಿಕಿತ್ಸೆ ಪಡೆದಿದ್ದೀರಾ?",
+        "पहले रेटिना का इलाज हुआ है?",
+        "గతంలో రెటీనా చికిత్స జరిగిందా?",
+        "முன்பு விழித்திரை சிகிச்சை பெற்றீர்களா?",
+    ),
+    "options": (
+        "Yes / No / Unsure",
+        "ಹೌದು / ಇಲ್ಲ / ಖಚಿತವಿಲ್ಲ",
+        "हाँ / नहीं / पता नहीं",
+        "అవును / కాదు / తెలియదు",
+        "ஆம் / இல்லை / தெரியவில்லை",
+    ),
+    "sides": (
+        "Right / Left / Both",
+        "ಬಲ / ಎಡ / ಎರಡೂ",
+        "दायाँ / बायाँ / दोनों",
+        "కుడి / ఎడమ / రెండూ",
+        "வலது / இடது / இரண்டும்",
+    ),
+    "upload": (
+        "Use a retinal camera image",
+        "ರೆಟಿನಾ ಕ್ಯಾಮೆರಾ ಚಿತ್ರ ಬಳಸಿ. ಸೆಲ್ಫಿ ಬೇಡ. ಕಣ್ಣಿನ ಬದಿ ಪರಿಶೀಲಿಸಿ.",
+        "रेटिना कैमरे की फोटो लगाएँ। सेल्फी नहीं। आँख का पक्ष जाँचें।",
+        "రెటీనా కెమెరా ఫోటో వాడండి. సెల్ఫీ వద్దు. కంటి వైపు తనిఖీ చేయండి.",
+        "விழித்திரை கேமரா படம் தேவை. செல்ஃபி வேண்டாம். கண்ணின் பக்கத்தைச் சரிபார்க்கவும்.",
+    ),
+    "urgent": (
+        "Urgent symptoms",
+        "ಹಠಾತ್ ದೃಷ್ಟಿ ಬದಲಾವಣೆ, ಮಿಂಚು, ಅನೇಕ ಹೊಸ ತೇಲುವ ಚುಕ್ಕೆಗಳು ಅಥವಾ ಪರದೆಯಂತಹ ನೆರಳು ಇದ್ದರೆ ತಕ್ಷಣ ತುರ್ತು ಕಣ್ಣಿನ ಚಿಕಿತ್ಸೆ ಪಡೆಯಿರಿ. ಕಾಯಬೇಡಿ.",
+        "अचानक दृष्टि बदले, चमक, कई नए तैरते धब्बे या पर्दे जैसी छाया दिखे तो तुरंत आपातकालीन नेत्र सेवा लें। प्रतीक्षा न करें।",
+        "అకస్మాత్తుగా చూపు మారినా, మెరుపులు, చాలా కొత్త తేలే మచ్చలు లేదా తెరలాంటి నీడ కనిపించినా వెంటనే అత్యవసర కంటి వైద్యం పొందండి. వేచి ఉండకండి.",
+        "திடீர் பார்வை மாற்றம், மின்னல், பல புதிய மிதக்கும் புள்ளிகள் அல்லது திரை போன்ற நிழல் இருந்தால் உடனே அவசர கண் சிகிச்சை பெறுங்கள். காத்திருக்க வேண்டாம்.",
+    ),
+    "doctor": ("Eye doctor", "ಕಣ್ಣಿನ ವೈದ್ಯರು", "नेत्र चिकित्सक", "కంటి వైద్యులు", "கண் மருத்துவர்"),
+    "retina": (
+        "Retina specialist",
+        "ರೆಟಿನಾ ತಜ್ಞರು",
+        "रेटिना विशेषज्ञ",
+        "రెటీనా నిపుణులు",
+        "விழித்திரை நிபுணர்",
+    ),
+    "emergency": (
+        "Emergency eye service",
+        "ತುರ್ತು ಕಣ್ಣಿನ ಚಿಕಿತ್ಸೆ",
+        "आपातकालीन नेत्र सेवा",
+        "అత్యవసర కంటి చికిత్స",
+        "அவசர கண் சிகிச்சை",
+    ),
+}
+
+
+def local(locale, key):
+    return COPY[key][list(LANG).index(locale)]
+
+
+def specialist(locale, priority):
+    return local(
+        locale,
+        "emergency"
+        if priority == "Immediate"
+        else "retina"
+        if priority == "Prompt specialist review"
+        else "doctor",
+    )
+
+
+def grade(locale, index):
+    values = [
+        ("No DR", "Mild DR", "Moderate DR", "Severe DR", "Proliferative DR"),
+        ("DR ಕಂಡಿಲ್ಲ", "ಸೌಮ್ಯ DR", "ಮಧ್ಯಮ DR", "ತೀವ್ರ DR", "ಪ್ರೊಲಿಫರೇಟಿವ್ DR"),
+        ("DR नहीं दिखा", "हल्का DR", "मध्यम DR", "गंभीर DR", "प्रोलिफेरेटिव DR"),
+        ("DR కనిపించలేదు", "తేలికపాటి DR", "మధ్యస్థ DR", "తీవ్ర DR", "ప్రొలిఫరేటివ్ DR"),
+        ("DR தெரியவில்லை", "லேசான DR", "மிதமான DR", "கடுமையான DR", "பெருக்க நிலை DR"),
+    ]
+    return values[list(LANG).index(locale)][index]

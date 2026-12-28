@@ -1,8 +1,34 @@
-# RetinaAI 3.7
+# RetinaAI 4.2
 
 [Open the screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Project and benchmarks](https://24cs043-maker.github.io/Retina-Ai/) · [Model evaluation](RELEASE31.md)
 
 This non-commercial research project cannot confirm or rule out disease. Use only authorized de-identified photographs and fictional records. Independent professional review is essential. Do not use for patient care.
+
+## 4.2 web release
+
+The guest workspace is temporary. Start with a fictional alias, answer the required questions and check the selected eyes. Use **Session options** for backup or to end the session. **Reading options** adds bilingual prompts and a patient summary in English, Kannada, Hindi, Telugu or Tamil. The detailed report, technical explanations and parts of the interface remain in English. Translations and image checks are experimental.
+
+| Release | Workflow changes |
+| --- | --- |
+| 3.7.1 | Eye layers bound to the visit, report and eye. Exact patient and report routing. New duplicate, date, review order, draft and PDF checks. |
+| 3.8 | Registration drafts, explicit duplicate review, linked profiles with distinct histories, symptom pause and recovery, optional follow-up prefill. |
+| 3.9 | Examples of photo quality, label swapping, alerts for repeat photographs, transformed-copy checks, synchronized zoom, staff comparison of up to five photos per eye. |
+| 4.0 | Separate per-eye estimates, original PDF preview, optional protected download, plain-text summaries and a combined clinician review package. |
+| 4.1 | Visit comparisons, retake lineage, date ranges, sorting, review queues, filtered calendar reminders and session feedback. |
+| 4.2 | Recycle bin, optional encrypted questionnaire recovery, staff idle lock, reference grading and aggregate evaluation. Retinal artwork, accessible navigation and responsive layouts across the web workspace. |
+
+**Recovery.** Choose Patients → Backup & restore. Confirm your new passphrase and optionally include an active questionnaire. Keep the originals separately. Restore a questionnaire into an empty session and reconfirm permission. Merging imports only saved records. Backups are independent snapshots. Previous deletions are recoverable only within the active session and subject to workspace limits and date checks. Linking duplicate profiles never changes a signed or saved document. Exact reuse alerts apply to newly fingerprinted photographs. A different crop or encoding may evade them. Always check the original, eye label and absence of identifying text. The application has no automatic laterality or text-redaction guarantee.
+
+**Reports.** Use Preview, print or protect your report to view the PDF, print with your PDF viewer or save an AES-protected copy. This derivative differs from the unmodified report and will not match the original file check. Standard downloads, including patient ZIP files and review packages, are unencrypted. Use a unique passphrase. An unrecoverable passphrase makes its protected file inaccessible.
+
+**Private installations.** Operators can register and screen. The optional staff boolean `manage_records` controls profile management, removal and backup import. It defaults to true for a clinician and false for an operator. Anyone in the same team can still see and export the team's records. The idle check runs on interactions and periodically while connected. Sign out on shared devices. Independent grades require an authorized clinician and confirmation of permission for evaluation. These labels are separate from follow-up decisions. Never use the public workspace for real patient data.
+
+### Testing and accuracy
+
+Run `python -m unittest discover -s tests -v` with the private model pair installed for full coverage. Test images include the public sample and synthetic variations. These are software tests only. The historical aggregate matrices in `docs/portable-metrics.json` come from the 3.1 focus31 and mild31 evaluations. They do not measure the new input filters or the complete current decision path.
+
+Use `python tools/evaluate42.py /private/holdout/cases.csv --development-ids /private/development.txt` on an authorized independent holdout. Supply a nonempty exclusion list of all pseudonymous training and validation participant IDs, one per line. CSV columns are `image,patient_id,grade,red_mask`. Image paths are relative to the CSV. Use grade 0–4. An optional red lesion mask is an aligned grayscale 512 × 512 PNG with nonzero foreground. The evaluator reports technical rejections, inconclusive cases, mild precision, false positives, grade matrices and hits per submission. It scores the union of the two actual web candidate layers against annotations using one-to-one connected-region overlap, including tiny regions of 1–6 reference pixels. It reports mask coverage separately. No data is sent or trained. Ensure label quality, split integrity and alignment independently. The two web layers do not establish lesion type. Keep manifests, masks and model files private.
+
 
 ## Web workspace
 
@@ -22,7 +48,7 @@ This release changes the workflow. It retains the 3.1 portable models. Consensus
 
 **3.4 — Screening.** Start on Home, select a patient, answer the required questions, and add the labelled images. The progress bar identifies the current step. The top navigation retains one active draft, including the original photos in session memory. Home offers **Resume screening** or **View latest result**. Remove an individual photo to replace it or switch to camera. After analysis, **Retake photographs** starts a new visit with the same answers and keeps the previous report. Starting over, choosing another patient or running the demo replaces the active visit.
 
-**3.5 — Records.** Open a patient to compare two different visits for the same eye. Use **View patient history** or **Open this visit in History** to jump to the matching records. Clear filters to show all visits again. Search by alias, image name, patient ID or report ID. The most recent patient deletion can be undone during this session. Backups contain saved records, reports and previews. They omit draft answers and original photos. Keep your original images separately.
+**3.5 — Records.** Open a patient to compare two different visits for the same eye. Use **View patient history** or **Open this visit in History** to jump to the matching records. Clear filters to show all visits again. Search by alias, image name, patient ID or report ID. The most recent patient deletion can be undone during this session. Backups contain saved records, reports and previews. Original photographs are excluded. Version 4.2 allows optional questionnaire recovery. Keep your original images separately.
 
 **3.6 — Results and clinician review.** Results show each eye, any unassessed side and the next step above the detailed scores. Patient summaries include a short action in the selected language. Technical labels and the complete report remain in English. The translations have not been clinically validated. On configured installations a clinician can record findings, a referral destination and a reminder. The printable review is a separate addendum linked by report ID. It does not modify the original seven-page report, issue medication or book an appointment.
 
@@ -50,7 +76,7 @@ The seven-page design, navigation, dashboard and existing private model format a
 
 Public sessions have no staff logins or common patient store by default. For an isolated authorized installation run `python tools/setup_workspace.py reviewer Clinician /absolute/private/directory` on the server outside any public directory. Use a new private directory and a unique password. The tool creates a private workspace.toml. Add its settings to the installation's private Streamlit secrets. Never commit or share this file. Keep an independent protected copy of the encryption key. Losing the key makes saved work unreadable. Use a persistent private volume with restricted access. Do not rely on Community Cloud local files for durability.
 
-An Operator can record visits. Only a Clinician can attest reviews. Workspaces default to separate accounts. To opt in to shared records on a private installation, set the same team value under each authorized workspace.staff account in private Streamlit secrets. Team IDs accept 1–48 letters, numbers, dashes or underscores. A team uses its own encrypted records. Joining a team does not copy the account’s prior records. Anyone assigned to the team can see and manage its records. Restrict membership accordingly. Sign in before creating records. To transfer de-identified cases, use the encrypted patient export and restore it into an empty workspace. Staff access expires on the first interaction after 20 minutes idle. Sign out before leaving a shared device. A concurrent edit blocks the stale save. Back up the conflicting session before reloading. The activity list covers the last 500 events and is not an immutable audit log.
+An Operator can record visits. Only a Clinician can attest reviews. Workspaces default to separate accounts. To opt in to shared records on a private installation, set the same team value under each authorized workspace.staff account in private Streamlit secrets. Team IDs accept 1–48 letters, numbers, dashes or underscores. A team uses its own encrypted records. Joining a team does not copy the account’s prior records. Anyone assigned to the team can see its records. Restrict membership accordingly. Sign in before creating records. To transfer de-identified cases, use the encrypted patient export and restore it into an empty workspace. Staff access expires after 20 minutes idle, checked periodically and on interaction. Sign out before leaving a shared device. A concurrent edit blocks the stale save. Back up the conflicting session before reloading. The activity list covers the last 500 events and is not an immutable audit log.
 
 Review receipts bind the staff entry to the stored report using a workspace authentication key. They do not verify professional credentials or replace a legally signed prescription. Changes made outside the app will fail the original PDF comparison. Calendar reminders are manual downloads. No email, SMS, pharmacy or hospital service is connected.
 

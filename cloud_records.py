@@ -197,6 +197,8 @@ def restore(blob, password):
         if v.get("dob"):
             if not date(1900, 1, 1) <= date.fromisoformat(v["dob"]) <= date.today():
                 raise ValueError()
+        if v.get("age_at") and date.fromisoformat(v["age_at"]) > date.today():
+            raise ValueError()
         if v.get("age") and not (v["age"].isdecimal() and 0 <= int(v["age"]) <= 130):
             raise ValueError()
         if not {"name", "phone", "email", "diabetes", "consent"} <= v.keys():
@@ -322,4 +324,57 @@ def restore(blob, password):
                     ):
                         raise ValueError()
             result[name] = records[name]
+    if records.get("questionnaire"):
+        result["questionnaire"] = checked_draft(records["questionnaire"], patients)
     return result
+
+
+def checked_draft(draft, patients):
+    """Restore the answers only. Never restore permission, uploaded bytes or widget IDs."""
+    import datetime as dt
+
+    pid = draft["pid"]
+    person = patients[pid]
+    if not person.get("consent"):
+        raise ValueError("Processing is paused")
+    day = draft.get("day") or ""
+    if day and (
+        dt.date.fromisoformat(day) > dt.date.today() or day < person.get("dob", "")
+    ):
+        raise ValueError()
+    eye = draft.get("eye")
+    if eye not in (None, "Left", "Right", "Both"):
+        raise ValueError()
+    details = {}
+    for field, val in draft["details"].items():
+        if val in ("", None):
+            continue
+        if not isinstance(val, str):
+            raise ValueError()
+        if field in ("Last eye exam", "HbA1c date"):
+            if dt.date.fromisoformat(val) > dt.date.today():
+                raise ValueError()
+        elif field == "HbA1c (%)":
+            if not 0.1 <= float(val) <= 30:
+                raise ValueError()
+        elif field in (
+            "Sudden vision changes",
+            "Other vision symptoms",
+            "Prior retinal treatment",
+        ):
+            if val not in ("Yes", "No", "Unsure"):
+                raise ValueError()
+        elif field in ("Previous DR", "Eye surgery", "Pregnancy"):
+            if val not in ("Yes", "No", "Unsure", "Not applicable"):
+                raise ValueError()
+        elif field not in (
+            "Blood pressure",
+            "Other eye conditions",
+            "Diabetes history",
+            "Examination notes",
+        ) or len(val) > {"Blood pressure": 42, "Other eye conditions": 100}.get(
+            field, 240
+        ):
+            raise ValueError()
+        details[field] = val
+    return dict(pid=pid, eye=eye, day=day, details=details, permission=False)

@@ -184,7 +184,17 @@ class PublicEntryTest(unittest.TestCase):
         t.file_uploader[1].clear().run()
         # Synthetic spatial variation for testing the two processing branches only.
         t.file_uploader[1].upload("left.jpg", jpeg(pic.rotate(27)), "image/jpeg").run()
+        self.assertIn("twice", t.warning[0].value)
         self.assertFalse(any(b.label == "Analyze images" for b in t.button))
+        # Only one public fixture is bundled. Exercise the two-eye UI after the
+        # real duplicate detector has rejected all three transformed copies.
+        from unittest.mock import patch
+
+        with patch.object(ai, "similar", return_value=False):
+            t.file_uploader[1].clear().run()
+            t.file_uploader[1].upload(
+                "synthetic.jpg", jpeg(pic.rotate(40)), "image/jpeg"
+            ).run()
         next(c for c in t.checkbox if c.label.startswith("I checked")).check().run()
         self.go("Analyze images")
         rows = t.session_state["db"]["rows"]
@@ -195,6 +205,16 @@ class PublicEntryTest(unittest.TestCase):
         self.assertEqual(len(rows[0]["eyes"]), 2)
         self.assertEqual(len(records.history_csv(rows).splitlines()), 3)
         self.assertIn(b"/Count 7", base64.b64decode(rows[0]["pdf"]))
+        next(x for x in t.radio if x.label == "Explore eye").set_value("Left").run()
+        t._page_hash = t.session_state["routes32"]["Dashboard"]._script_hash
+        t.run()
+        self.go("View latest result")
+        selected = next(x for x in t.radio if x.label == "Explore eye").value
+        for state, view in (("map32", "explanation"), ("overlay32", "overlay")):
+            expected = Image.open(
+                io.BytesIO(base64.b64decode(rows[0]["eyes"][selected][view]))
+            )
+            self.assertEqual(t.session_state[state].tobytes(), expected.tobytes())
         t.selectbox(key="patient32").select("DEMO").run()
         self.assertFalse(t.file_uploader)
         self.assertFalse(t.get("download_button"))

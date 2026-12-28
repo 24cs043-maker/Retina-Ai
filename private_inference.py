@@ -99,13 +99,13 @@ def decode(raw):
     try:
         with Image.open(io.BytesIO(raw), formats=("JPEG", "PNG")) as im:
             if (
-                min(im.size) < 224
+                min(im.size) < 512
                 or im.width * im.height > 24000000
                 or max(im.size) > 10000
                 or getattr(im, "n_frames", 1) != 1
             ):
                 raise ValueError(
-                    "Use a single photo at least 224 pixels per side, up to 24 MP and 10,000 pixels per side."
+                    "Use a single photo at least 512 pixels per side, up to 24 MP and 10,000 pixels per side."
                 )
             out = ImageOps.exif_transpose(im).convert("RGB")
             out.info.clear()
@@ -158,7 +158,14 @@ def check_photo(im):
         g[2:, 1:-1] + g[:-2, 1:-1] + g[1:-1, 2:] + g[1:-1, :-2] - 4 * g[1:-1, 1:-1]
     )
     detail = float((edges[field[1:-1, 1:-1]] > 3).mean())
-    if detail < 0.075:
+    borders = [field[:10], field[-10:], field[:, :10], field[:, -10:]]
+    if any(
+        abs(a.mean() - b.mean()) > 0.76 for a, b in zip(borders[::2], borders[1::2])
+    ):
+        raise ValueError(
+            "Retinal field is cut off on one side. Supply the centred, uncropped photograph."
+        )
+    if detail < 0.10:
         raise ValueError(
             "Image is blurred or lacks fine detail. Use an in-focus original without enlargement."
         )
@@ -186,11 +193,53 @@ def similar(left, right):
         return d / max(float(np.sqrt((d * d).sum())), 1e-6)
 
     x, y = descriptor(left), descriptor(right)
-    return any(
+    if any(
         float((x * np.rot90(a, n)).sum()) > 0.95
         for n in range(4)
         for a in (y, np.fliplr(y))
-    )
+    ):
+        return True
+    # Compare local landmarks after rotation, cropping or resizing. Suppress the common rim.
+    from skimage.feature import ORB, match_descriptors
+    from skimage.measure import ransac
+    from skimage.transform import SimilarityTransform
+
+    def landmarks(im):
+        g = np.asarray(im.getchannel("G").resize((384, 384)), dtype=np.float32) / 255
+        detector = ORB(n_keypoints=400, fast_threshold=0.045)
+        detector.detect_and_extract(g)
+        keep = np.linalg.norm(detector.keypoints - 192, axis=1) < 161
+        return detector.keypoints[keep], detector.descriptors[keep]
+
+    try:
+        a, fa = landmarks(left)
+        for other in (right, ImageOps.mirror(right)):
+            b, fb = landmarks(other)
+            if min(len(a), len(b)) < 10:
+                continue
+            pairs = match_descriptors(fa, fb, cross_check=True, max_ratio=0.79)
+            if len(pairs) < 10:
+                continue
+            source, target = a[pairs[:, 0]], b[pairs[:, 1]]
+            transform, keep = ransac(
+                (source, target),
+                SimilarityTransform,
+                min_samples=3,
+                residual_threshold=3,
+                max_trials=80,
+                rng=42,
+            )
+            if (
+                transform is not None
+                and keep.sum() >= 10
+                and keep.mean() >= 0.45
+                and np.linalg.norm(np.ptp(source[keep], axis=0)) > 70
+            ):
+                return True
+    except (ValueError, RuntimeError):
+        # Some photos have too few stable points. Manual eye confirmation still applies.
+        pass
+    return False
 
 
 def predict(session, x):
@@ -254,7 +303,7 @@ def spots(session, im, with_stats=False):
         return _tiles(session, im, with_stats)
 
 
-def _tiles(session, im, with_stats):
+def _tiles(session, im, with_stats, *, masks_only=False):
     if min(im.size) < 768:
         raise ValueError("This view requires 768 pixels on each side.")
     # Same 24 overlapping tiles and edge replication as the 3.1 detail model.
@@ -298,6 +347,8 @@ def _tiles(session, im, with_stats):
                 m[:, :, 1] = y[:, :, 1] > 0.64
                 patch[m[:, :, 0]] = [0, 255, 253]
                 patch[m[:, :, 1]] = [255, 196, 10]
+    if masks_only:
+        return masks
     image = Image.fromarray(a.astype("uint8")).resize(
         ImageOps.contain(im, (1536, 1536)).size
     )
@@ -325,3 +376,9 @@ def _tiles(session, im, with_stats):
             )
         stats[name] = {"regions": int(n), "largest": marks}
     return image, stats
+
+
+def candidate_masks(session, im):
+    """Offline evaluation of the actual two web channels before rendering."""
+    with DETAIL_LOCK:
+        return _tiles(session, im, False, masks_only=True)

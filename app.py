@@ -1,4 +1,4 @@
-"""RetinaAI 3.7 multilingual private inference web app and local workstation."""
+"""RetinaAI 4.2 multilingual private inference web app and local workstation."""
 
 from pathlib import Path
 import streamlit as st
@@ -16,6 +16,7 @@ if not (Path(__file__).resolve().parent / "model" / "final_model.keras").is_file
         "cloud_records",
         "casework",
         "visit_flow",
+        "experience",
         "web32",
     )
 

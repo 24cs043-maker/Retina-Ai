@@ -134,6 +134,20 @@ def patient_age(p, day):
         born = date.fromisoformat(p["dob"])
         at = date.fromisoformat(day)
         return str(at.year - born.year - ((at.month, at.day) < (born.month, born.day)))
+    if p.get("age") and p.get("age_at"):
+        ref = date.fromisoformat(p["age_at"])
+        at = date.fromisoformat(day)
+        if at < ref:
+            return p["age"] + " recorded on " + str(ref)
+        return (
+            str(
+                int(p["age"])
+                + at.year
+                - ref.year
+                - ((at.month, at.day) < (ref.month, ref.day))
+            )
+            + " (approx.)"
+        )
     return p.get("age") or "Not recorded"
 
 
@@ -173,6 +187,70 @@ def wrap(val, width, size, font="Helvetica"):
     return lines
 
 
+def examination_rows(p, r):
+    d = r.get("details", {})
+    return [
+        ("Medical history", p.get("medical")),
+        ("Eye history", p.get("eyes")),
+        ("Diabetes type", p.get("diabetes")),
+        ("Diabetes duration", p.get("duration")),
+        ("Diabetes history", d.get("Diabetes history")),
+        ("Sudden vision changes", d.get("Sudden vision changes")),
+        ("Other vision symptoms", d.get("Other vision symptoms")),
+        ("Prior retinal treatment", d.get("Prior retinal treatment")),
+        *[
+            (key, d[key])
+            for key in (
+                "Previous DR",
+                "Last eye exam",
+                "HbA1c (%)",
+                "HbA1c date",
+                "Blood pressure",
+                "Eye surgery",
+                "Pregnancy",
+                "Other eye conditions",
+            )
+            if d.get(key)
+        ],
+        ("Examination date", r["date"]),
+        ("Eye examined", r["eye"]),
+        ("Examination notes", d.get("Examination notes")),
+        (
+            "Image quality",
+            "Basic colour, contrast and fundus checks passed. Clinical gradability is unconfirmed.",
+        ),
+        (
+            "Processing permission",
+            "Public demo image" if r["demo"] else "Confirmed for this submission",
+        ),
+    ]
+
+
+def layout_rows(rows, y, minheight):
+    # Spend space on notes first. Use the label column for short answers only.
+    for size, padding, leading, width in [
+        (10, 12, 3, 330),
+        (9, 10, 2, 330),
+        (8, 7, 2, 350),
+        (8, 5, 1.5, 362),
+        (7, 4, 1, 365),
+        (7, 3, 1, 380),
+    ]:
+        layout = [(name, wrap(value, width, size)) for name, value in rows]
+        heights = [
+            max(
+                minheight - (10 - size) * 5 - (12 - padding),
+                padding + len(lines) * (size + leading),
+            )
+            for _, lines in layout
+        ]
+        if sum(heights) <= y - 65:
+            return size, padding, leading, 545 - width, layout, heights
+    raise ValueError(
+        "These entries will not fit on page 2. Shorten the longest history or examination notes before adding photos."
+    )
+
+
 def report(
     r, original, enhanced, patient=None, *, summary_language=None, review_entry=None
 ):
@@ -182,7 +260,9 @@ def report(
     by_eye = views(r)
     urgency, specialist, action, reason = guidance(r)
     number = "SCR-" + r["id"].upper()
-    label = "DEMO  /  FICTIONAL RECORD" if r["demo"] else "RESEARCH  /  REVIEW PENDING"
+    label = (
+        "DEMO  /  FICTIONAL RECORD" if r["demo"] else "RESEARCH  /  STATUS AT SCREENING"
+    )
     buf = BytesIO()
     c = Canvas(buf, pagesize=A4, pageCompression=1)
     c.setTitle("RetinaAI Screening Report - " + number)
@@ -243,24 +323,14 @@ def report(
         )
 
     def table(y, rows, minheight=29):
-        for size in (10, 9, 8, 7):
-            layout = [(name, wrap(value, 330, size)) for name, value in rows]
-            ht = [
-                max(minheight - 2 * (10 - size), 12 + len(lines) * (size + 3))
-                for _, lines in layout
-            ]
-            if sum(ht) < y - 73:
-                break
-        if sum(ht) > y - 63:
-            raise ValueError(
-                "Examination notes exceed the report page. Please shorten them."
-            )
-        for (name, lines), height in zip(layout, ht):
-            box(40, y - height, 165, height, "#EFF6F6")
+        size, pad, leading, left, layout, heights = layout_rows(rows, y, minheight)
+        for (name, lines), height in zip(layout, heights):
+            box(40, y - height, left - 50, height, "#EFF6F6")
             box(40, y - height, 515, 0.6, rule)
-            text(49, y - size - 6, name, min(size, 9.5), gray, True)
+            baseline = y - size - pad / 2
+            text(49, baseline, name, min(size, 9.5), gray, True)
             for i, line in enumerate(lines):
-                text(215, y - size - 6 - i * (size + 3), line, size)
+                text(left, baseline - i * (size + leading), line, size)
             y -= height
         return y
 
@@ -318,14 +388,25 @@ def report(
         return buf.getvalue()
     if summary_language:
         labels = language.LANG[summary_language]
+        tr = lambda key: language.local(summary_language, key)
         page(1, labels[1])
         y = table(
             657,
             [
-                ("Screening date", r["date"]),
-                ("Patient ID", r.get("patient") or "DEMO"),
-                ("Suggested specialist", specialist),
-                ("Priority", urgency),
+                (tr("date"), r["date"]),
+                (tr("patient"), r.get("patient") or "DEMO"),
+                (
+                    tr("specialist"),
+                    specialist
+                    if summary_language == "English"
+                    else language.specialist(summary_language, urgency),
+                ),
+                (
+                    tr("priority"),
+                    urgency
+                    if summary_language == "English"
+                    else language.next_step(summary_language, urgency),
+                ),
             ],
             35,
         )
@@ -335,7 +416,11 @@ def report(
             text(
                 205,
                 y,
-                labels[12] if flags(v) else labels[5] + " - " + NAMES[top(v["scores"])],
+                labels[12]
+                if flags(v)
+                else labels[5]
+                + " - "
+                + language.grade(summary_language, top(v["scores"])),
                 12,
             )
         if len(by_eye) == 1 and r["eye"] in ("Right", "Left"):
@@ -353,7 +438,7 @@ def report(
         y = body(y - 10, reason, size=10)
         for line in labels[6:9]:
             y = body(y - 12, line, size=12, color=teal)
-        body(y - 22, URGENT, size=10)
+        body(y - 22, URGENT if summary_language == "English" else tr("urgent"), size=10)
         c.save()
         return buf.getvalue()
 
@@ -401,7 +486,9 @@ def report(
         text(
             44,
             77,
-            "QR contains the report ID only. Check the original PDF in History.",
+            "Demo ID only. Download before leaving."
+            if r["demo"]
+            else "QR contains the report ID only. Verify the original PDF in History.",
             8,
             teal,
         )
@@ -410,41 +497,7 @@ def report(
     page(2, "Patient and examination details")
     table(
         677,
-        [
-            ("Medical history", p.get("medical")),
-            ("Eye history", p.get("eyes")),
-            ("Diabetes type", p.get("diabetes")),
-            ("Diabetes duration", p.get("duration")),
-            ("Diabetes history", d.get("Diabetes history")),
-            ("Sudden vision changes", d.get("Sudden vision changes")),
-            ("Other vision symptoms", d.get("Other vision symptoms")),
-            ("Prior retinal treatment", d.get("Prior retinal treatment")),
-            *[
-                (key, d[key])
-                for key in (
-                    "Previous DR",
-                    "Last eye exam",
-                    "HbA1c (%)",
-                    "HbA1c date",
-                    "Blood pressure",
-                    "Eye surgery",
-                    "Pregnancy",
-                    "Other eye conditions",
-                )
-                if d.get(key)
-            ],
-            ("Examination date", r["date"]),
-            ("Eye examined", r["eye"]),
-            ("Examination notes", d.get("Examination notes")),
-            (
-                "Image quality",
-                "Basic colour, contrast and fundus checks passed. Clinical gradability is unconfirmed.",
-            ),
-            (
-                "Processing permission",
-                "Public demo image" if r["demo"] else "Confirmed for this submission",
-            ),
-        ],
+        examination_rows(p, r),
         30,
     )
     page(3, "Retinal image analysis")
@@ -556,7 +609,7 @@ def report(
         y -= 250
     body(
         y - 4,
-        "Model version 3.1 portable   /   RetinaAI web 3.7. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
+        "Model version 3.1 portable   /   RetinaAI web 4.2. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
         size=10,
     )
     page(5, "Result interpretation")

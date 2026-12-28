@@ -25,7 +25,7 @@ function magnify(e){
  lens.style.opacity=1;$('hint').textContent='2.1× detail';
 }
 disk.onpointermove=disk.onpointerdown=magnify;
-disk.onpointerleave=disk.onpointercancel=()=>{lens.style.opacity=0;$('hint').textContent='Hover to inspect'};
+disk.onpointerleave=disk.onpointercancel=()=>{lens.style.opacity=0;$('hint').textContent=matchMedia('(hover:none)').matches?'Touch to inspect':'Hover to inspect'};
 if(matchMedia('(hover:none)').matches)$('hint').textContent='Touch to inspect';
 function row(to,values){
  const line=$(to).insertRow();
@@ -34,3 +34,19 @@ function row(to,values){
 fetch('./bench.json').then(r=>r.json()).then(d=>{
  d.grading.forEach(r=>row('numbers',r));d.lesions.forEach(r=>row('tiny',r));
 }).catch(()=>row('numbers',['Cannot load results. Open the comparison CSV.']));
+
+let u=.5,v=.5;
+function keyLens(){
+ const b=disk.getBoundingClientRect();
+ magnify({clientX:b.x+b.width*u,clientY:b.y+b.height*v});
+}
+disk.onfocus=keyLens;
+disk.onblur=disk.onpointerleave;
+disk.onkeydown=e=>{
+ if(e.key==='Escape'){disk.onblur();return;}
+ if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+ e.preventDefault();
+ u=Math.min(.83,Math.max(.17,u+.06*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))));
+ v=Math.min(.83,Math.max(.17,v+.06*((e.key==='ArrowDown')-(e.key==='ArrowUp'))));
+ keyLens();
+};

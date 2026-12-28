@@ -58,8 +58,17 @@ def resume():
     else:
         step = "Questions"
     st.text(name + " · " + step)
+    paused = step == "Paused for urgent symptoms"
+    if paused:
+        st.warning(
+            "Screening paused. Follow the urgent guidance now. Do not wait for a prediction."
+        )
     if st.button(
-        "View latest result" if completed else "Resume screening",
+        "View latest result"
+        if completed
+        else "View urgent guidance"
+        if paused
+        else "Resume screening",
         type="primary",
         icon=":material/arrow_forward:",
         width="stretch",
@@ -69,7 +78,7 @@ def resume():
 
 
 def clear_files():
-    for key in ("photos37", "sources37", "filekeys37", "checked37"):
+    for key in ("photos37", "sources37", "filekeys37", "checked37", "pair42"):
         S.pop(key, None)
 
 
@@ -92,7 +101,23 @@ def photos(exam, sides):
     visit = exam["visit"]
     saved = S.setdefault("photos37", {})
     sources = S.setdefault("sources37", {})
+    import casework
+
+    source_choices = ["Upload image", "Camera"] + (
+        ["Compare photos"] if casework.user() else []
+    )
     problems = False
+    if len(sides) == 2 and all(saved.get(i) for i in sides):
+        if st.button("Swap left and right photos", icon=":material/swap_horiz:"):
+            for d in (saved, sources):
+                d["Left"], d["Right"] = d["Right"], d["Left"]
+            for side in sides:
+                S.pop(visit + side + "src", None)
+                versions = S.setdefault("filekeys37", {})
+                versions[side] = versions.get(side, 0) + 1
+            S.pop("bound32", None)
+            S["confirm_epoch42"] = S.get("confirm_epoch42", 0) + 1
+            st.rerun()
     for side in sides:
         prefix = visit + side
         version = S.get("filekeys37", {}).get(side, 0)
@@ -100,7 +125,7 @@ def photos(exam, sides):
             S[prefix + "src"] = sources[side]
         source = st.radio(
             side + " eye source",
-            ["Upload image", "Camera"],
+            source_choices,
             key=prefix + "src",
             horizontal=True,
             on_change=remove,
@@ -118,6 +143,8 @@ def photos(exam, sides):
                 on_change=invalidate,
                 args=(visit, side),
             )
+        elif source == "Compare photos":
+            photo = review_batch(slot, side, visit)
         else:
             photo = st.file_uploader(
                 side + " eye · JPEG or PNG",
@@ -136,6 +163,7 @@ def photos(exam, sides):
                     image = ai.decode(raw)
                     q = ai.check_photo(image)
                 except (ValueError, OSError) as exc:
+                    record_rejection(str(exc), digest)
                     st.warning(side + " eye · " + str(exc))
                     st.info(
                         "Remove or replace this photograph. Nothing has been graded or saved."
@@ -146,6 +174,7 @@ def photos(exam, sides):
                     visit=visit,
                     source=source,
                     digest=digest,
+                    pixels42=hashlib.sha256(image.tobytes()).hexdigest(),
                     raw=raw,
                     quality=q,
                     name=photo.name[:100]
@@ -169,11 +198,18 @@ def photos(exam, sides):
         if not item or item["visit"] != visit or sources.get(side) != item["source"]:
             continue
         photos[side] = ai.decode(item["raw"])
+        if "pixels42" not in item:
+            item["pixels42"] = hashlib.sha256(photos[side].tobytes()).hexdigest()
         inputs[side] = (item["name"], item["digest"])
-    if len(photos) == 2 and (
-        inputs["Right"][1] == inputs["Left"][1]
-        or ai.similar(photos["Right"], photos["Left"])
-    ):
+    if len(photos) == 2:
+        pair = tuple(inputs[k][1] for k in sides)
+        if S.get("pair42", (None,))[0] != pair:
+            S.pair42 = (
+                pair,
+                pair[0] == pair[1] or ai.similar(photos["Right"], photos["Left"]),
+            )
+    if len(photos) == 2 and S.pair42[1]:
+        record_rejection("Possible duplicate eye photograph", pair)
         st.warning(
             "These look like the same photograph supplied twice, including a possible copy or reflection. Check the labels and replace one photo."
         )
@@ -234,13 +270,24 @@ def merge(existing, incoming, *, undo=False):
             reviews.append(entry)
     if count == len(people) + len(rows) + len(reviews):
         raise ValueError("These records are already in the workspace.")
+    for r in rows.values():
+        check_dates(people.get(r["patient"], {}), r)
+    reviews.sort(key=lambda e: e.get("at", ""))
     combined = dict(
         patients=people,
         rows=sorted(
             rows.values(), key=lambda r: (r["date"], r.get("created", "")), reverse=True
         ),
         reviews=reviews,
-        events=list(existing.get("events", [])),
+        events=sorted(
+            list(existing.get("events", []))
+            + [
+                e
+                for e in incoming.get("events", [])
+                if e not in existing.get("events", [])
+            ],
+            key=lambda e: e.get("at", ""),
+        )[-500:],
     )
     if (
         len(people) > 200
@@ -265,3 +312,89 @@ def restore_patient(db, trash):
     return merge(
         db, dict(patients={pid: person}, rows=visits, reviews=notes), undo=True
     )
+
+
+def check_dates(person, r):
+    if person.get("dob", "") > r["date"]:
+        raise ValueError(
+            "This screening predates the current birth date. Correct the patient record before restoring."
+        )
+    for k in ("Last eye exam", "HbA1c date"):
+        day = r.get("details", {}).get(k)
+        if day and not person.get("dob", "") <= day <= r["date"]:
+            raise ValueError("An examination date conflicts with the patient record.")
+
+
+def record_rejection(reason, token):
+    key = hashlib.sha256(str((reason, token)).encode()).hexdigest()
+    stats = S.setdefault("rejections42", {})
+    if len(stats) < 500:
+        stats[key] = reason
+
+
+def exact(rows, term):
+    import re
+
+    q = term.strip().casefold()
+    if re.fullmatch(r"p[0-9a-f]{10}", q):
+        return [r for r in rows if r["patient"].casefold() == q], ""
+    if re.fullmatch(r"(scr-)?[0-9a-f]{12}", q):
+        return [r for r in rows if r["id"].casefold() == q.removeprefix("scr-")], ""
+    return rows, term
+
+
+def restore_screening(db, r, notes):
+    if r["patient"] not in db["patients"]:
+        raise ValueError("Restore the patient first.")
+    check_dates(db["patients"][r["patient"]], r)
+    if any(i["id"] == r["id"] for i in db["rows"]):
+        raise ValueError("This report is already present.")
+    return merge(db, dict(patients={}, rows=[r], reviews=notes), undo=True)
+
+
+def review_batch(slot, side, visit):
+    st.caption(
+        "One eye and one patient only. Check up to five candidate photographs. Choose one to grade and keep the originals separately."
+    )
+    group = st.file_uploader(
+        side + " eye · quality check",
+        type=["jpg", "jpeg", "png"],
+        accept_multiple_files=True,
+        max_upload_size=12,
+        key=slot + "batch",
+        on_change=invalidate,
+        args=(visit, side),
+    )
+    if not group:
+        return
+    if len(group) > 5 or sum(f.size for f in group) > 24 * 1024**2:
+        st.warning("Limit the set to five images and 24 MB combined.")
+        return
+    options = []
+    key = hashlib.sha256()
+    for pos, file in enumerate(group):
+        raw = file.getvalue()
+        digest = hashlib.sha256(raw).hexdigest()
+        key.update(digest.encode())
+        try:
+            q = ai.check_photo(ai.decode(raw))
+        except (ValueError, OSError) as exc:
+            record_rejection(str(exc), digest)
+            st.text(f"{pos + 1}. {file.name} · {exc}")
+        else:
+            options.append(pos)
+            st.text(
+                f"{pos + 1}. {file.name} · {q['width']} × {q['height']} · Technical check passed"
+            )
+    if options:
+        chosen = st.selectbox(
+            "Select one " + side.lower() + " eye image",
+            options,
+            index=None,
+            key=slot + key.hexdigest(),
+            format_func=lambda i: f"{i + 1}. {group[i].name}",
+            on_change=invalidate,
+            args=(visit, side),
+        )
+        if chosen is not None:
+            return group[chosen]

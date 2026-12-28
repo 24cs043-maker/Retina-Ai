@@ -49,6 +49,14 @@ def verify_password(password, verifier):
     return hmac.compare_digest(check, bytes.fromhex(expected))
 
 
+@st.fragment(run_every=30)
+def lock_idle():
+    if S.get("staff33") and time.time() >= S.get("expires33", 0):
+        S.clear()
+        S.expired33 = True
+        st.rerun(scope="app")
+
+
 def access():
     cfg = settings()
     if S.get("staff33") and not user():
@@ -96,6 +104,7 @@ def access():
                     st.error("Unable to sign in.")
         return
     S.expires33 = time.time() + 1200
+    lock_idle()
     with st.container(horizontal=True):
         st.caption("Staff · " + S.staff33 + " · " + user()["role"])
         if st.button("Sign out", disabled=bool(S.get("sync_error37"))):
@@ -217,6 +226,33 @@ def sync(load=False):
                     st.warning(
                         "Another session saved a change. Refresh to load the latest records. Changes on the current form and active photos will be cleared."
                     )
+                    if S.get("draft33") and not S.get("current32"):
+                        import experience
+
+                        with st.expander(
+                            "Recover the active questionnaire before refreshing"
+                        ):
+                            st.caption(
+                                "Download a private copy for a separate empty workspace. Original photos and unsaved form fields are excluded."
+                            )
+                            password = st.text_input(
+                                "Recovery passphrase (12+ characters)",
+                                type="password",
+                                max_chars=256,
+                            )
+                            if len(password) >= 12:
+                                try:
+                                    snapshot = experience.backup_payload(S.db, True)
+                                    st.download_button(
+                                        "Download recovery backup",
+                                        rec.backup(snapshot, password),
+                                        "recovery.rvault",
+                                        on_click="ignore",
+                                    )
+                                except (KeyError, ValueError):
+                                    st.warning(
+                                        "This draft cannot be exported. Keep the original notes separately."
+                                    )
                     if st.button("Refresh workspace"):
                         identity = {
                             k: S[k] for k in ("staff33", "stamp33", "expires33")
@@ -256,8 +292,12 @@ def approved(row, entry, cfg):
 
 def review_panel(r):
     cfg = settings()
-    matches = [i for i in S.db.get("reviews", []) if i.get("id") == r["id"]]
-    for index, item in enumerate(matches):
+    matches = [
+        i
+        for i in S.db.get("reviews", [])
+        if i.get("id") == r["id"] and i.get("kind") != "evaluation"
+    ]
+    for index, item in enumerate(sorted(matches, key=lambda e: e["at"], reverse=True)):
         valid = approved(r, item, cfg)
         st.caption(
             "Verified staff review"
@@ -289,6 +329,20 @@ def review_panel(r):
                     key=f"letter{r['id']}{index}",
                     on_click="ignore",
                 )
+                if index == 0:
+                    import io, zipfile, base64
+
+                    package = io.BytesIO()
+                    with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as z:
+                        z.writestr("screening.pdf", base64.b64decode(r["pdf"]))
+                        z.writestr("clinician-review.pdf", letter)
+                    st.download_button(
+                        "Report and latest review (ZIP)",
+                        package.getvalue(),
+                        r["id"] + "-review.zip",
+                        "application/zip",
+                        on_click="ignore",
+                    )
             st.download_button(
                 "Download review record",
                 rec.as_text({"report_sha256": rec.digest(r), "entry": item}),
@@ -353,13 +407,27 @@ def review_panel(r):
                     st.rerun()
 
 
-def reminders():
+def latest_reviews(db, cfg):
+    rows = {r["id"]: r for r in db["rows"]}
+    latest = {}
+    for e in db.get("reviews", []):
+        sid = e["id"]
+        if (
+            e.get("kind") != "evaluation"
+            and sid in rows
+            and approved(rows[sid], e, cfg)
+            and e["at"] >= latest.get(sid, {}).get("at", "")
+        ):
+            latest[sid] = e
+    return latest
+
+
+def reminders(eligible=None):
     cfg = settings()
     rows = {r["id"]: r for r in S.db["rows"]}
-    latest = {}
-    for e in S.db.get("reviews", []):
-        if e.get("id") in rows and approved(rows[e["id"]], e, cfg):
-            latest[e["id"]] = e
+    if eligible is not None:
+        rows = {k: v for k, v in rows.items() if k in eligible}
+    latest = {k: v for k, v in latest_reviews(S.db, cfg).items() if k in rows}
     if user():
         st.caption(f"{len(rows) - len(latest)} screenings awaiting a verified review")
         queue = st.selectbox(
@@ -432,3 +500,11 @@ def reminders():
         )
 
     return list(rows.values())
+
+
+def may_manage():
+    account = user()
+    return (
+        not account
+        or account.get("manage_records", account.get("role") == "Clinician") is True
+    )
