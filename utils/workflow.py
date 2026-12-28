@@ -7,7 +7,7 @@ import os
 import re
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
 from cryptography.fernet import Fernet, InvalidToken
@@ -165,11 +165,16 @@ def save(actor, patient_id, exam, result):
     with _database() as db:
         db.execute("BEGIN IMMEDIATE")
         require(db, actor, "Operator", "Admin", "Clinician")
-        if not db.execute(
-            "SELECT 1 FROM patients WHERE patient_id=? AND consent_image_processing AND consent_data_storage",
+        patient = db.execute(
+            "SELECT date_of_birth FROM patients WHERE patient_id=? AND consent_image_processing AND consent_data_storage",
             (patient_id,),
-        ).fetchone():
+        ).fetchone()
+        if not patient:
             raise ValueError("Both consents are required.")
+        day = date.fromisoformat(exam.get("screening_date") or date.today().isoformat())
+        if day > date.today() or (patient[0] and day < date.fromisoformat(patient[0])):
+            raise ValueError("Screening date must fall between birth and today.")
+        exam = {**exam, "screening_date": day.isoformat()}
         record = dict(
             screening_id=sid,
             patient_id=patient_id,

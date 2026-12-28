@@ -1,4 +1,4 @@
-"""RetinaAI 3.2 private inference web app and local workstation."""
+"""RetinaAI 3.3.9 private inference web app and local workstation."""
 
 from pathlib import Path
 import streamlit as st
@@ -9,7 +9,14 @@ if not (Path(__file__).resolve().parent / "model" / "final_model.keras").is_file
 
     # A warm Streamlit worker can retain imported modules across a Git sync.
     # Refresh the report and UI together, in dependency order, once per change.
-    web_modules = ("screening_pdf", "cloud_records", "web32")
+    web_modules = (
+        "private_inference",
+        "patient_language",
+        "screening_pdf",
+        "cloud_records",
+        "casework",
+        "web32",
+    )
 
     @st.cache_resource(show_spinner=False, max_entries=1)
     def web_entry(revision):

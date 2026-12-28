@@ -8,6 +8,12 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen.canvas import Canvas
 from private_inference import NAMES
+import patient_language as language
+from reportlab.graphics.barcode import createBarcodeDrawing
+from reportlab.graphics import renderPDF
+from PIL import Image
+import base64
+
 
 URGENT = "Sudden loss of vision, new flashes, many new floaters or a curtain-like shadow require immediate assessment by an eye doctor or emergency department. Do not wait for an AI result."
 
@@ -40,6 +46,13 @@ def guidance(r):
             "Emergency eye service or emergency department",
             "Seek emergency eye care now. Do not wait for screening or a routine appointment.",
             "Sudden visual symptoms were reported. These take priority over the model.",
+        )
+    if d.get("Sudden vision changes") == "Unsure":
+        return (
+            "Immediate",
+            "Urgent eye care service",
+            "Get immediate advice about possible sudden vision changes. Do not wait for screening.",
+            "Sudden warning signs could not be ruled out.",
         )
     # Escalate on the highest grade from either classifier and either eye.
     # An inconclusive result must never downgrade a potentially serious finding.
@@ -87,6 +100,20 @@ def guidance(r):
                 else "The screening cannot rule out other causes."
             ),
         )
+    if d.get("Other vision symptoms") == "Unsure":
+        return (
+            "Prompt professional review",
+            "Ophthalmologist",
+            "Discuss the unclear symptoms promptly with an eye doctor.",
+            reason + " Symptoms were marked unsure.",
+        )
+    if d.get("Prior retinal treatment") == "Yes" or d.get("Previous DR") == "Yes":
+        return (
+            "Professional follow-up required",
+            "Treating ophthalmologist or retina specialist",
+            "Contact the treating eye care team and keep the existing follow-up plan.",
+            reason + " Previous treatment or retinopathy was reported.",
+        )
     if highest == 1:
         return (
             "Professional review required",
@@ -114,21 +141,39 @@ def clean(val):
     return " ".join(str(val if val is not None else "").split()) or "Not recorded"
 
 
+def measure(s, font, size):
+    return (
+        language.width(s, size)
+        if any(ord(ch) > 255 for ch in s)
+        else stringWidth(s, font, size)
+    )
+
+
+def compressed(img):
+    buf = BytesIO()
+    img.convert("RGB").save(buf, format="JPEG", quality=86, optimize=True)
+    buf.seek(0)
+    return ImageReader(buf)
+
+
 def wrap(val, width, size, font="Helvetica"):
     lines = []
     for word in clean(val).split():
-        if lines and stringWidth(lines[-1] + " " + word, font, size) <= width:
+        if lines and measure(lines[-1] + " " + word, font, size) <= width:
             lines[-1] += " " + word
+            continue
+        if measure(word, font, size) <= width:
+            lines.append(word)
             continue
         lines.append("")
         for ch in word:
-            if stringWidth(lines[-1] + ch, font, size) > width:
+            if measure(lines[-1] + ch, font, size) > width:
                 lines.append("")
             lines[-1] += ch
     return lines
 
 
-def report(r, original, enhanced, patient=None):
+def report(r, original, enhanced, patient=None, *, summary_language=None):
     """Keep IDs, answers, pixels and per-eye scores from the same submitted examination."""
     p = patient or {}
     d = r.get("details", {})
@@ -151,6 +196,8 @@ def report(r, original, enhanced, patient=None):
         c.roundRect(x, y, w, h, radius, fill=1, stroke=0)
 
     def text(x, y, value, size=10, color=ink, bold=False):
+        if any(ord(ch) > 255 for ch in str(value)):
+            return language.shaped(c, x, y, str(value), size, color)
         c.setFillColor(HexColor(color))
         c.setFont("Helvetica-Bold" if bold else "Helvetica", size)
         c.drawString(x, y, str(value))
@@ -167,13 +214,22 @@ def report(r, original, enhanced, patient=None):
         box(0, 783, 596, 60, ink)
         text(40, 805, "RetinaAI", 19, "#FFFFFF", True)
         text(142, 807, "DIABETIC RETINOPATHY SCREENING", 9, "#CCE5E7", True)
-        text(512, 806, f"0{n} / 07", 10, "#FFFFFF", True)
+        text(
+            512,
+            806,
+            "01 / 01" if summary_language else f"0{n} / 07",
+            10,
+            "#FFFFFF",
+            True,
+        )
         text(41, 750, label, 9, teal, True)
         text(391, 750, number, 10, gray, True)
         text(40, 707, title, 24, ink, True)
         box(40, 57, 515, 1, teal)
         text(40, 37, "RetinaAI   /   " + number + "     ·     " + r["date"], 9, gray)
-        text(485, 37, f"Page {n} of 7", 9, gray, True)
+        text(
+            485, 37, "Summary" if summary_language else f"Page {n} of 7", 9, gray, True
+        )
 
     def table(y, rows, minheight=29):
         for size in (10, 9, 8, 7):
@@ -221,6 +277,36 @@ def report(r, original, enhanced, patient=None):
             maxlen=220 if h > 32 else max(10, int(w / 8)),
         )
 
+    if summary_language:
+        labels = language.LANG[summary_language]
+        page(1, labels[1])
+        y = table(
+            657,
+            [
+                ("Screening date", r["date"]),
+                ("Patient ID", r.get("patient") or "DEMO"),
+                ("Suggested specialist", specialist),
+                ("Priority", urgency),
+            ],
+            35,
+        )
+        for side, v in by_eye.items():
+            y -= 42
+            text(45, y, labels[2 if side == "Right" else 3], 14, teal)
+            text(
+                205,
+                y,
+                labels[12] if flags(v) else labels[5] + " - " + NAMES[top(v["scores"])],
+                12,
+            )
+        y = body(y - 46, action, size=12, color=ink)
+        y = body(y - 18, reason, size=11)
+        for line in labels[6:9]:
+            y = body(y - 17, line, size=12, color=teal)
+        body(y - 22, URGENT, size=10)
+        c.save()
+        return buf.getvalue()
+
     page(1, "Screening report")
     text(42, 677, "Patient and visit", 14, teal, True)
     y = table(
@@ -260,6 +346,17 @@ def report(r, original, enhanced, patient=None):
         "This report contains experimental results. A clinician must review the original images. No diagnosis or prescription has been issued by RetinaAI.",
         size=10,
     )
+    if r.get("created"):
+        text(44, 94, "Generated " + r["created"], 9, gray)
+        text(
+            44,
+            77,
+            "QR contains the report ID only. Check the original PDF in History.",
+            8,
+            teal,
+        )
+        qr = createBarcodeDrawing("QR", value=number, width=64, height=64)
+        renderPDF.draw(qr, c, 490, 64)
     page(2, "Patient and examination details")
     table(
         677,
@@ -272,6 +369,20 @@ def report(r, original, enhanced, patient=None):
             ("Sudden vision changes", d.get("Sudden vision changes")),
             ("Other vision symptoms", d.get("Other vision symptoms")),
             ("Prior retinal treatment", d.get("Prior retinal treatment")),
+            *[
+                (key, d[key])
+                for key in (
+                    "Previous DR",
+                    "Last eye exam",
+                    "HbA1c (%)",
+                    "HbA1c date",
+                    "Blood pressure",
+                    "Eye surgery",
+                    "Pregnancy",
+                    "Other eye conditions",
+                )
+                if d.get(key)
+            ],
             ("Examination date", r["date"]),
             ("Eye examined", r["eye"]),
             ("Examination notes", d.get("Examination notes")),
@@ -287,51 +398,92 @@ def report(r, original, enhanced, patient=None):
         30,
     )
     page(3, "Retinal image analysis")
-    y = 671
     if not isinstance(original, dict):
         original = {r["eye"]: original}
         enhanced = {r["eye"]: enhanced}
+    y = 671
     for side, v in by_eye.items():
         text(42, y, side + " eye", 14, teal, True)
-        for x, img, caption in [
-            (40, original[side], "Original photograph"),
-            (305, enhanced[side], "Enhanced preview"),
-        ]:
-            box(x, y - 222, 250, 205, ink, 7)
+        tiles = [
+            ("Original photo", original[side]),
+            ("Contrast preview", enhanced[side]),
+        ]
+        for key, caption in (
+            ("overlay", "Spot candidates"),
+            ("explanation", "Score sensitivity"),
+        ):
+            if key in v:
+                tiles.append((caption, Image.open(BytesIO(base64.b64decode(v[key])))))
+        count = len(tiles) if len(by_eye) > 1 else 2
+        gap = 7
+        w = (514 - gap * (count - 1)) / count
+        h = 150 if len(by_eye) == 2 else 165
+        for j, (caption, img) in enumerate(tiles):
+            if j == count:
+                y -= h + 43
+            x = 41 + (w + gap) * (j % count)
+            box(x, y - h - 14, w, h, ink, 6)
             c.drawImage(
-                ImageReader(img),
+                compressed(img),
                 x + 2,
-                y - 220,
-                246,
-                201,
+                y - h - 12,
+                w - 4,
+                h - 4,
                 preserveAspectRatio=True,
                 anchor="c",
             )
-            text(x, y - 239, caption, 10, gray, True)
-        y -= 269
+            text(x, y - h - 29, caption, 9, gray, True)
+        y -= h + 50
+        q = v.get("quality")
+        if q:
+            text(
+                42,
+                y,
+                f"{q['width']} x {q['height']} px   /   Colour coverage {q['coverage']}%   /   Contrast {q['contrast']}   /   Fine edges {q['edge_percent']}%   /   Brightness {q['brightness']}",
+                9,
+            )
+            y -= 15
+        candidates = v.get("regions")
+        if candidates:
+            text(
+                42,
+                y,
+                f"Exploratory regions: {candidates['cyan']['regions']} cyan, {candidates['amber']['regions']} amber. These are not confirmed lesions.",
+                9,
+                teal,
+            )
+        else:
+            text(
+                42,
+                y,
+                "Spot map unavailable. A missing overlay does not exclude small lesions.",
+                9,
+                gray,
+            )
+        y -= 46
     if len(by_eye) == 1:
         other = "Left" if r["eye"] == "Right" else "Right"
-        table(
-            y,
-            [
-                (other + " eye", "Not assessed. No image was submitted for this eye."),
-                ("Image quality", "Basic technical checks passed"),
-                (
-                    "Technical observations",
-                    "The enhanced preview adjusts contrast for display. Grading uses the original photograph.",
-                ),
-                (
-                    "Limitations",
-                    "No validated anatomical findings or lesion counts are available.",
-                ),
-            ],
+        y = (
+            table(
+                y,
+                [
+                    (
+                        other + " eye",
+                        "Not assessed. No image was submitted for this eye.",
+                    ),
+                    (
+                        "Image quality",
+                        "Technical checks passed. Clinical gradability is unconfirmed.",
+                    ),
+                ],
+            )
+            - 26
         )
-    else:
-        body(
-            116,
-            "Both eyes passed the technical checks. Contrast enhancement is for display only. No anatomical findings have been confirmed.",
-            size=10,
-        )
+    body(
+        min(y, 310),
+        "Cyan and amber show red spot candidates. Teal shows sensitivity to masking parts of the image. The previews do not change either grade. Review original photographs independently.",
+        size=10,
+    )
     page(4, "Detailed AI assessment")
     y = 673
     for side, v in by_eye.items():
@@ -354,7 +506,7 @@ def report(r, original, enhanced, patient=None):
         y -= 250
     body(
         y - 4,
-        "Model version 3.1 portable   /   RetinaAI web 3.2.2. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
+        "Model version 3.1 portable   /   RetinaAI web 3.3.9. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
         size=10,
     )
     page(5, "Result interpretation")

@@ -98,7 +98,7 @@ class PublicEntryTest(unittest.TestCase):
         self.assertFalse(t.text_input)
         self.assertFalse(t.file_uploader)
         self.go("Start screening")
-        self.assertIsNone(t.selectbox[0].value)
+        self.assertIsNone(t.selectbox(key="patient32").value)
         self.assertFalse(t.radio)
         self.assertFalse(t.file_uploader)
 
@@ -149,7 +149,7 @@ class PublicEntryTest(unittest.TestCase):
         self.go("Edit examination")
         self.assertEqual(t.text_area[0].value, "Sample diabetes history")
         self.assertFalse(t.file_uploader)
-        t.selectbox[0].select("DEMO").run()
+        t.selectbox(key="patient32").select("DEMO").run()
         self.assertEqual(t.text_area[0].value, "")
         self.assertFalse(t.file_uploader)
 
@@ -180,6 +180,12 @@ class PublicEntryTest(unittest.TestCase):
         t.file_uploader[1].upload(
             "left.jpg", jpeg(ImageOps.mirror(pic)), "image/jpeg"
         ).run()
+        self.assertIn("twice", t.warning[0].value)
+        t.file_uploader[1].clear().run()
+        # Synthetic spatial variation for testing the two processing branches only.
+        t.file_uploader[1].upload("left.jpg", jpeg(pic.rotate(27)), "image/jpeg").run()
+        self.assertFalse(any(b.label == "Analyze images" for b in t.button))
+        next(c for c in t.checkbox if c.label.startswith("I checked")).check().run()
         self.go("Analyze images")
         rows = t.session_state["db"]["rows"]
         self.assertEqual(len(rows), 1)
@@ -189,6 +195,6 @@ class PublicEntryTest(unittest.TestCase):
         self.assertEqual(len(rows[0]["eyes"]), 2)
         self.assertEqual(len(records.history_csv(rows).splitlines()), 3)
         self.assertIn(b"/Count 7", base64.b64decode(rows[0]["pdf"]))
-        t.selectbox[0].select("DEMO").run()
+        t.selectbox(key="patient32").select("DEMO").run()
         self.assertFalse(t.file_uploader)
         self.assertFalse(t.get("download_button"))

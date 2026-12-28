@@ -13,6 +13,8 @@ CHECKS = json.loads((ROOT / "private-checksums.json").read_text())
 CACHE = Path.home() / ".retinaai32"
 NAMES = ["No DR", "Mild DR", "Moderate DR", "Severe DR", "Proliferative DR"]
 LOCK = threading.BoundedSemaphore(1)
+# Bound memory during tiling as well as inference.
+DETAIL_LOCK = threading.BoundedSemaphore(1)
 ort.disable_telemetry_events()
 
 
@@ -81,7 +83,13 @@ def engine(raw):
 def load(settings, paths=None):
     for folder in paths if paths is not None else (ROOT / "browser-models", CACHE):
         if all((folder / n).is_file() for n in SIZES):
-            return tuple(engine(verify(n, (folder / n).read_bytes())) for n in SIZES)
+            try:
+                return tuple(
+                    engine(verify(n, (folder / n).read_bytes())) for n in SIZES
+                )
+            except (OSError, Unavailable):
+                # A damaged pair cannot be used. Try the next trusted source.
+                continue
     return tuple(engine(fetch(n, settings)) for n in SIZES)
 
 
@@ -120,6 +128,71 @@ def quality(im):
     )
 
 
+def check_photo(im):
+    """Conservative technical checks for colour fundus photos. Not clinical gradability."""
+    good, contrast, area = quality(im)
+    if not good:
+        raise ValueError(
+            "Too little retinal colour or contrast. Use a clear colour fundus photo."
+        )
+    if min(im.size) < 512:
+        raise ValueError(
+            "Insufficient detail. Use the original image at least 512 pixels per side."
+        )
+    if max(im.size) / min(im.size) > 1.95:
+        raise ValueError("Unusual proportions. Supply a full field of one eye.")
+    x = np.asarray(im.resize((512, 512)), dtype=np.float32)
+    r, g, b = x.transpose(2, 0, 1)
+    field = (g > 12) & (r > 35) & (r > b * 1.05)
+    if field.mean() < 0.24 or field.mean() > 0.985:
+        raise ValueError(
+            "Retinal field incomplete or tightly cropped. Retake with the full retina in frame."
+        )
+    brightness = float(g[field].mean())
+    if brightness < 38 or brightness > 175 or (g > 235).mean() > 0.10:
+        raise ValueError(
+            "Exposure outside the supported range. Retake in even lighting."
+        )
+    # Distributed fine structure prevents a sharp outer border alone from passing.
+    edges = abs(
+        g[2:, 1:-1] + g[:-2, 1:-1] + g[1:-1, 2:] + g[1:-1, :-2] - 4 * g[1:-1, 1:-1]
+    )
+    detail = float((edges[field[1:-1, 1:-1]] > 3).mean())
+    if detail < 0.075:
+        raise ValueError(
+            "Image is blurred or lacks fine detail. Use an in-focus original without enlargement."
+        )
+    return dict(
+        width=im.width,
+        height=im.height,
+        coverage=area,
+        contrast=contrast,
+        brightness=round(brightness, 1),
+        edge_percent=round(detail * 100, 1),
+    )
+
+
+def similar(left, right):
+    """Catch recompression, resizing, reflections and quarter turns, independent of EXIF."""
+
+    def descriptor(im):
+        g = np.asarray(im.getchannel("G").resize((192, 192)), dtype=np.float32)
+        # Compare local structure rather than the shared circular border.
+        g = g[30:-30, 30:-30]
+        from scipy.ndimage import gaussian_filter
+
+        d = g - gaussian_filter(g, 2.0)
+        d = np.clip(d, -12, 12)
+        return d / max(float(np.sqrt((d * d).sum())), 1e-6)
+
+    x, y = descriptor(left), descriptor(right)
+    return any(
+        float((x * np.rot90(a, n)).sum()) > 0.95
+        for n in range(4)
+        for a in (y, np.fliplr(y))
+    )
+
+
 def predict(session, x):
     return session.run(
         None, {"pixels": np.ascontiguousarray(x[None], dtype=np.float32)}
@@ -134,10 +207,7 @@ def prepared(im):
 
 
 def grade(session, im):
-    if not quality(im)[0]:
-        raise ValueError(
-            "Too little retinal colour or contrast. Please use a clearer fundus photograph."
-        )
+    checks = check_photo(im)
     with LOCK:
         y = predict(session, prepared(im))
     if (
@@ -152,7 +222,12 @@ def grade(session, im):
         raise ValueError(
             "The fundus check did not pass. No grade was saved. Check the source photo."
         )
-    return dict(scores=y[:5].tolist(), review=y[5:10].tolist(), fundus=float(y[10]))
+    return dict(
+        quality=checks,
+        scores=y[:5].tolist(),
+        review=y[5:10].tolist(),
+        fundus=float(y[10]),
+    )
 
 
 def explain(session, im, label, baseline):
@@ -174,7 +249,12 @@ def explain(session, im, label, baseline):
     )
 
 
-def spots(session, im):
+def spots(session, im, with_stats=False):
+    with DETAIL_LOCK:
+        return _tiles(session, im, with_stats)
+
+
+def _tiles(session, im, with_stats):
     if min(im.size) < 768:
         raise ValueError("This view requires 768 pixels on each side.")
     # Same 24 overlapping tiles and edge replication as the 3.1 detail model.
@@ -205,13 +285,43 @@ def spots(session, im):
     x = np.pad(
         x.clip(0, 255).astype(np.uint8), ((32, 32), (32, 32), (0, 0)), mode="edge"
     )
+    masks = np.zeros((1024, 1536, 2), bool)
     with LOCK:
         for i in range(0, 1024, 256):
             for j in range(0, 1536, 256):
                 y = predict(session, x[i : i + 320, j : j + 320])[32:288, 32:288]
                 patch = a[i : i + 256, j : j + 256]
-                patch[y[:, :, 0] > 0.43] = [0, 255, 253]
-                patch[y[:, :, 1] > 0.64] = [255, 196, 10]
-    return Image.fromarray(a.astype("uint8")).resize(
+                if y.shape != (256, 256, 2) or not np.isfinite(y).all():
+                    raise Unavailable()
+                m = masks[i : i + 256, j : j + 256]
+                m[:, :, 0] = y[:, :, 0] > 0.43
+                m[:, :, 1] = y[:, :, 1] > 0.64
+                patch[m[:, :, 0]] = [0, 255, 253]
+                patch[m[:, :, 1]] = [255, 196, 10]
+    image = Image.fromarray(a.astype("uint8")).resize(
         ImageOps.contain(im, (1536, 1536)).size
     )
+
+    if not with_stats:
+        return image
+    # Describe connected highlighted regions, never clinical lesion counts.
+    from scipy.ndimage import label, find_objects
+
+    stats = {}
+    for idx, name in enumerate(("cyan", "amber")):
+        lab, n = label(masks[:, :, idx], np.ones((3, 3), int))
+        sizes = np.bincount(lab.ravel())[1:]
+        boxes = find_objects(lab)
+        biggest = np.argsort(-sizes)[:20]
+        marks = []
+        for k in biggest:
+            ys, xs = boxes[k]
+            marks.append(
+                {
+                    "x_pct": round((xs.start + xs.stop) * 50 / 1536, 2),
+                    "y_pct": round((ys.start + ys.stop) * 50 / 1024, 2),
+                    "map_pixels": int(sizes[k]),
+                }
+            )
+        stats[name] = {"regions": int(n), "largest": marks}
+    return image, stats

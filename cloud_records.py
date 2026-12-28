@@ -1,10 +1,12 @@
-"""Session-only records. Optional, portable passphrase-protected backups."""
+"""Screening records. Optional, portable passphrase-protected backups."""
 
 import base64, csv, json, io, os, zipfile
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from private_inference import NAMES
-from screening_pdf import report as report, views
+from screening_pdf import report as report, views, flags, guidance
+import re, hashlib, unicodedata
+from datetime import datetime, timezone
 
 
 def as_text(obj):
@@ -15,12 +17,88 @@ def score_index(values):
     return values.index(max(values))
 
 
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def audit(db, event, subject, actor="Session"):
+    events = db.setdefault("events", [])
+    events.append({"at": now(), "event": event, "record": subject, "actor": actor})
+    del events[:-500]
+
+
+def valid_profile(name, phone, email, dob, age):
+    if len(name.strip()) < 2 or not any(c.isalpha() for c in name):
+        return "Enter a name or study alias of at least two characters."
+    if not dob and age is None:
+        return "Enter either the date of birth or age."
+    if dob and age is not None:
+        return "Use the date of birth alone to calculate age automatically."
+    if phone and (
+        not re.fullmatch(r"\+?[0-9 ()-]+", phone)
+        or not 7 <= len(re.sub(r"\D", "", phone)) <= 15
+    ):
+        return "Enter a valid phone number with 7 to 15 digits, or leave it blank."
+    if email and not re.fullmatch(r"[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+", email):
+        return "Enter a valid email address or leave it blank."
+
+
+def duplicate(people, name, phone, email, skip=None):
+    def normalized(s):
+        return "".join(unicodedata.normalize("NFKC", s).casefold().split())
+
+    for pid, p in people.items():
+        if pid == skip:
+            continue
+        if (
+            normalized(p["name"]) == normalized(name)
+            or phone
+            and re.sub(r"\D", "", phone)[-10:] == re.sub(r"\D", "", p["phone"])[-10:]
+            or email
+            and email.casefold() == p["email"].casefold()
+        ):
+            return True
+    return False
+
+
+def filtered(
+    rows, query="", label="All grades", day=None, side="Either", status="All results"
+):
+    for r in rows:
+        if day and str(day) != r["date"]:
+            continue
+        matches = {}
+        for eye, v in views(r).items():
+            if side not in ("Either", eye):
+                continue
+            if (
+                query.strip().casefold()
+                not in (v["file"] + " " + r["patient"] + " SCR-" + r["id"]).casefold()
+            ):
+                continue
+            if label not in ("All grades", NAMES[score_index(v["scores"])]):
+                continue
+            if status == "Inconclusive" and not flags(v):
+                continue
+            if status == "Models agree, clear lead" and flags(v):
+                continue
+            matches[eye] = v
+        if matches:
+            yield dict(r, eyes=matches, priority=r.get("priority") or guidance(r)[0])
+
+
+def digest(r):
+    return hashlib.sha256(base64.b64decode(r["pdf"])).hexdigest()
+
+
 def history_csv(rows):
     buf = io.StringIO()
     writer = csv.writer(buf)
     writer.writerow(
         ["ID", "Date", "Image", "Patient ID", "Eye", "Consensus", "Mild review", "Demo"]
-        + NAMES
+        + ["Result", "Review reason", "Visit priority"]
+        + ["Consensus " + i for i in NAMES]
+        + ["Mild review " + i for i in NAMES]
     )
     for record in rows:
         for side, v in views(record).items():
@@ -38,16 +116,22 @@ def history_csv(rows):
                     NAMES[score_index(r["scores"])],
                     NAMES[score_index(r["review"])],
                     r["demo"],
+                    "Inconclusive" if flags(v) else NAMES[score_index(v["scores"])],
+                    flags(v),
+                    record.get("priority") or guidance(record)[0],
                     *r["scores"],
+                    *r["review"],
                 ]
             )
     return buf.getvalue().encode("utf-8-sig")
 
 
-def patient_zip(patient, rows):
+def patient_zip(patient, rows, reviews=()):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("patient.json", as_text(patient))
+        if reviews:
+            z.writestr("reviews.json", as_text(reviews))
         z.writestr("history.csv", history_csv(rows))
         for r in rows:
             z.writestr(
@@ -95,14 +179,17 @@ def restore(blob, password):
         if (
             not re.fullmatch("P[0-9a-f]{10}", k)
             or not v["name"]
-            or not v["consent"]
+            or not (v.get("consent") or v.get("withdrawn"))
             or not all(isinstance(i, str) for i in v.values())
         ):
             raise ValueError()
         if v.get("dob"):
             from datetime import date
 
-            date.fromisoformat(v["dob"])
+            if not date(1900, 1, 1) <= date.fromisoformat(v["dob"]) <= date.today():
+                raise ValueError()
+        if v.get("age") and not (v["age"].isdecimal() and 0 <= int(v["age"]) <= 130):
+            raise ValueError()
         if not {"name", "phone", "email", "diabetes", "consent"} <= v.keys():
             raise ValueError()
     if len({r["id"] for r in rows}) != len(rows):
@@ -136,4 +223,61 @@ def restore(blob, password):
                     or abs(sum(a) - 1) > 0.005
                 ):
                     raise ValueError()
-    return dict(patients=patients, rows=rows)
+        if r.get("priority") and r["priority"] not in (
+            "Immediate",
+            "Prompt specialist review",
+            "Prompt professional review",
+            "Professional follow-up required",
+            "Professional review required",
+        ):
+            raise ValueError()
+        from datetime import date
+
+        if (
+            date.fromisoformat(r["date"]) > date.today()
+            or patients.get(r["patient"], {}).get("dob", "") > r["date"]
+        ):
+            raise ValueError()
+        if r["eye"] not in ("Left", "Right", "Both") and "eyes" in r:
+            raise ValueError()
+        for key, value in r["details"].items():
+            if not isinstance(value, (str, type(None))):
+                raise ValueError()
+        for v in views(r).values():
+            if v.get("overlay") and not isinstance(v.get("regions"), dict):
+                raise ValueError()
+            for key in ("overlay", "explanation", "preview"):
+                if key in v:
+                    from PIL import Image
+
+                    raw = base64.b64decode(v[key], validate=True)
+                    with Image.open(io.BytesIO(raw), formats=("JPEG",)) as im:
+                        if max(im.size) > 1536:
+                            raise ValueError()
+                        im.verify()
+    result = dict(patients=patients, rows=rows)
+    for name in ("events", "reviews"):
+        if name in records:
+            if (
+                not isinstance(records[name], list)
+                or len(records[name]) > 500
+                or any(
+                    not isinstance(i, dict)
+                    or not all(isinstance(v, str) for v in i.values())
+                    for i in records[name]
+                )
+            ):
+                raise ValueError()
+            if name == "reviews":
+                for item in records[name]:
+                    if item.get("id") not in {r["id"] for r in rows}:
+                        raise ValueError()
+                    if item.get("due"):
+                        date.fromisoformat(item["due"])
+                    if (
+                        not {"at", "decision", "findings", "plan", "reviewer"}
+                        <= item.keys()
+                    ):
+                        raise ValueError()
+            result[name] = records[name]
+    return result

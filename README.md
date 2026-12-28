@@ -1,4 +1,4 @@
-# RetinaAI 3.2.2
+# RetinaAI 3.3.9
 
 [Open the screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Project and benchmarks](https://24cs043-maker.github.io/Retina-Ai/) · [Model evaluation](RELEASE31.md)
 
@@ -6,7 +6,7 @@ This non-commercial research project cannot confirm or rule out disease. Use onl
 
 ## Web workspace
 
-Select or register a fictional patient, complete the examination questions and confirm permission. Then upload or capture one photograph per selected eye. For a guided demonstration, select the demo patient. The server runs both classifiers automatically. The optional spot preview needs at least 768 pixels per side. A 5 × 5 occlusion view measures score changes when part of the input is covered.
+Select or register a fictional patient, complete the examination questions and confirm permission. Then upload or capture one photograph per selected eye. For a guided demonstration, select the demo patient. The server runs both classifiers automatically. Upload a single JPEG or PNG per eye, 512 pixels or more on each side, up to 12 MB and 24 MP. Check the eye labels manually. A spot preview runs automatically when the shorter side reaches 768 pixels. A 5 × 5 occlusion view measures score changes when part of the input is covered.
 
 Use the top navigation to switch pages. The footer opens the privacy policy without leaving a screening.
 
@@ -17,6 +17,36 @@ The 60% top-score and 15-point margin criteria come from V1. Either model failin
 The application keeps records and reports in the current server session. A reload or disconnect may discard them. Use Patients → Backup & restore for passphrase-encrypted backups. Store the passphrase safely. Only restore your own backups in an empty session. PDF, CSV and patient ZIP downloads are unencrypted. Clear the workspace from About project before sharing a device. There is no public patient directory or cross-session staff account.
 
 This release changes the workflow. It retains the 3.1 portable models. Consensus scored 68.01% on 5,242 internal images and 24.27% on FDR26. Mild review scored 65.57% and 23.14%. Neither is validated for clinical use. The 68.92% Cross-version ensemble remains desktop only. Demo photo from [scikit-image](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.retina) by Mikael Häggström, CC0. Archived V1 grading metrics are separate from web results.
+
+## Changes in 3.3.1 through 3.3.9
+
+The seven-page design, navigation, dashboard and existing private model format are preserved. Earlier reports stay in their original form.
+
+| Area | Available in this release |
+| --- | --- |
+| 3.3.1 Patient intake | New registration clears the previous form and consents. Name, age, dates, contact details and duplicate checks run before saving. |
+| 3.3.2 Photography | Colour, coverage, contrast, exposure and fine detail checks. Likely duplicates across eyes are blocked, including many recompressed and reflected copies. |
+| 3.3.3 Questionnaire | Session drafts, optional health history, date checks and an early pause for reported or uncertain sudden symptoms. The extra measurements are recorded for review and do not change classifier scores. |
+| 3.3.4 Explanations | Automatic candidate maps and masking previews in the PDF when available. Coordinates use the top left of a normalized map. Counts represent highlighted regions and cannot confirm clinical lesions. |
+| 3.3.5 Records | Edit, pause or renew permission, compare visits by eye, search by report ID and export matching eyes. Encrypted backups can cover a single patient or the session. Undo the latest screening removal within the same session. |
+| 3.3.6 Review | Compare an original PDF against its stored copy. The QR contains only a report ID. Configured staff can review pending cases, record referrals and download calendar reminders. |
+| 3.3.7 Reading | Optional large text and contrast. Separate one-page patient summaries support English, Kannada, Hindi, Telugu and Tamil. Specialist information and technical terms remain in English. Indic PDF rendering requires Pillow with libraqm and the bundled fonts. |
+| 3.3.8 Evaluation | Benchmarks show historical missed grades and false positives. The offline evaluator counts rejected and inconclusive images separately. |
+| 3.3.9 Reliability | Smaller reports, bounded concurrent model operations, recovery from damaged local model copies when a verified source is available, and tests for private account isolation and conflicting writes. |
+
+**Limitations.** Image checks are heuristics. Bad images may pass and usable pictures may be rejected. Eye identity, grade and lesion locations require independent review. The app cannot verify which eye was photographed. Replacing or navigating away from an upload may require selecting it again. The historical benchmarks predate the new quality filters. No clinical or accuracy improvement is established.
+
+### Private research installation
+
+Public sessions have no staff logins or common patient store by default. For an isolated authorized installation run `python tools/setup_workspace.py reviewer Clinician /absolute/private/directory` on the server outside any public directory. Use a new private directory and a unique password. The tool creates a private workspace.toml. Add its settings to the installation's private Streamlit secrets. Never commit or share this file. Keep an independent protected copy of the encryption key. Losing the key makes saved work unreadable. Use a persistent private volume with restricted access. Do not rely on Community Cloud local files for durability.
+
+An Operator can record visits. Only a Clinician can attest reviews. Workspaces are separated by account, with no automatic cross-account access. Sign in before creating records. To transfer de-identified cases, use the encrypted patient export and restore it into an empty workspace. Staff access expires on the first interaction after 20 minutes idle. Sign out before leaving a shared device. A concurrent edit blocks the stale save. Back up the conflicting session before reloading. The activity list covers the last 500 events and is not an immutable audit log.
+
+Review receipts bind the staff entry to the stored report using a workspace authentication key. They do not verify professional credentials or replace a legally signed prescription. Changes made outside the app will fail the original PDF comparison. Calendar reminders are manual downloads. No email, SMS, pharmacy or hospital service is connected.
+
+### Independent evaluation without Colab
+
+Run `python tools/evaluate33.py /private/holdout/cases.csv` with the verified local model pair and an authorized, independently graded, patient-disjoint holdout. Use a CSV header of `image,grade` and one relative image path plus integer grade 0–4 per row. Keep each site's data separate. The tool rejects repeated image bytes. Verify participant separation independently. The output includes five-grade confusion matrices, recall by grade, mild misses, false positives, sensitivity and specificity at grade 2, and coverage. Highest signal uses the larger model grade for analysis. Clear agreement is a subset. Neither is a replacement for all-case evaluation. No patient images or filenames are included in the aggregate JSON.
 
 ## Deployment for maintainers
 
@@ -32,7 +62,7 @@ token = "REPLACE_IN_STREAMLIT_SECRETS_ONLY"
 
 For an isolated running instance, a maintainer may run `python tools/build_runtime.py PATH_TO_EXTRACTED_BROWSER_MODELS` locally and submit the resulting private bundle at the app's `?service=provision` maintenance view. It installs only the exact two preapproved byte sequences, has no download or replacement operation for an installed release, and accepts no user-supplied paths. This cache is ephemeral on Community Cloud. A replacement instance needs the private repository connection or provisioning again. Check Model information → Check analysis service and run the demo after deployment. No predictions are fabricated when the service is unavailable.
 
-Run `python -m unittest discover -s tests -p 'test_private32.py' -v` and `python -m unittest discover -s tests -p 'test_cloud_entry.py' -v` on a web checkout. Keep desktop installations separate.
+Run `python -m unittest discover -s tests -p 'test_private32.py' -v`, `python -m unittest discover -s tests -p 'test_cloud_entry.py' -v` and `python -m unittest discover -s tests -p 'test_v33.py' -v` on a web checkout. Some tests are skipped without the private models. Keep desktop installations separate.
 
 ## Run the complete desktop workstation
 
