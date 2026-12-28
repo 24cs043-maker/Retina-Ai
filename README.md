@@ -1,4 +1,4 @@
-# RetinaAI 3.2
+# RetinaAI 3.2.1
 
 [Open the screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Project and benchmarks](https://24cs043-maker.github.io/Retina-Ai/) · [Model evaluation](RELEASE31.md)
 
@@ -6,7 +6,11 @@ This non-commercial research project cannot confirm or rule out disease. Use onl
 
 ## Web workspace
 
-Open Image prediction and choose a file, camera capture of an existing fundus photo, or the public demonstration. Confirm permission before uploading. The server runs both portable classifiers automatically when you click Analyze image. The optional spot preview needs at least 768 pixels per side. A 5 × 5 occlusion sensitivity view replaces V1's optional Grad-CAM. It measures score changes under masking. The app makes no treatment or referral decisions.
+Select or register a fictional patient, complete the examination questions and confirm permission. Then upload or capture one photograph per selected eye. For a guided demonstration, select the demo patient. The server runs both classifiers automatically. The optional spot preview needs at least 768 pixels per side. A 5 × 5 occlusion view measures score changes when part of the input is covered.
+
+New reports have seven pages. Page 6 contains suggested follow-up and referral details. Page 7 is an unsigned PDF worksheet for a licensed clinician. Nothing is automatically prescribed, signed, scheduled or sent. Download a copy before leaving the session. Edits in a PDF viewer do not update the stored report. Historical reports keep their original content.
+
+The 60% top-score and 15-point margin criteria come from V1. Either model failing these checks or disagreeing with the other flags an inconclusive output. These are unvalidated research checks. Sudden vision symptoms take priority over model scores. See [National Eye Institute warning signs](https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/retinal-detachment) and [finding an eye doctor](https://www.nei.nih.gov/eye-health-information/healthy-vision/finding-eye-doctor).
 
 The application keeps records and reports in the current server session. A reload or disconnect may discard them. Use Patients → Backup & restore for passphrase-encrypted backups. Store the passphrase safely. Only restore your own backups in an empty session. PDF, CSV and patient ZIP downloads are unencrypted. Clear the workspace from About project before sharing a device. There is no public patient directory or cross-session staff account.
 

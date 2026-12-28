@@ -8,6 +8,7 @@ from PIL import Image, ImageOps
 import private_inference as ai
 import cloud_records as records
 from cloud_records import score_index
+from screening_pdf import URGENT, flags, guidance, views
 from private_inference import NAMES, ROOT
 
 DOCS = ROOT / "docs"
@@ -61,16 +62,17 @@ def title(section, name, description):
 def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
-        st.html("""<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V3.2</div>
+        st.html("""<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V3.2.1</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
         <p class="intro">Explore a fundus photograph, compare two experimental grades and inspect small regions in detail.</p>""")
         if st.button(
-            "Analyze image",
+            "Start screening",
             type="primary",
             icon=":material/arrow_forward:",
             icon_position="right",
             width="stretch",
         ):
+            start_visit()
             st.switch_page(S.routes32["Predict"])
         if st.button(
             "Try a demo photo", icon=":material/photo_library:", width="stretch"
@@ -115,33 +117,52 @@ def summary(rows):
     return [
         {
             "Date": r["date"],
-            "Image": r["file"],
+            "Image": v["file"],
             "Patient": r["patient"] or "Anonymous",
-            "Eye": r["eye"],
-            "Grade": NAMES[score_index(r["scores"])],
-            "Top score": f"{max(r['scores']):.1%}",
+            "Eye": side,
+            "Grade": "Inconclusive" if flags(v) else NAMES[score_index(v["scores"])],
+            "Top score": f"{max(v['scores']):.1%}",
         }
         for r in rows
+        for side, v in views(r).items()
     ]
 
 
 def scores(r):
-    a, b = st.columns(2)
-    for col, k, name in [(a, "scores", "Consensus"), (b, "review", "Mild review")]:
-        with col.container(border=True):
-            st.caption(name)
-            st.subheader(NAMES[score_index(r[k])], anchor=False)
-            for label, x in zip(NAMES, r[k]):
-                st.progress(float(x), text=f"{label}   ·   {x:.1%}")
-    st.info(records.action(r))
-    st.caption(
-        "Model scores are experimental. A low score can miss disease. Do not use for diagnosis or treatment."
-    )
+    for side, v in views(r).items():
+        st.subheader(side + " eye", anchor=False)
+        if flags(v):
+            st.warning("Inconclusive · " + flags(v))
+        a, b = st.columns(2)
+        for col, k, name in [(a, "scores", "Consensus"), (b, "review", "Mild review")]:
+            with col.container(border=True):
+                st.caption(name + " · top model grade")
+                st.subheader(NAMES[score_index(v[k])], anchor=False)
+                for label, x in zip(NAMES, v[k]):
+                    st.progress(float(x), text=f"{label}   ·   {x:.2%}")
+    urgency, specialist, action, reason = guidance(r)
+    with st.container(border=True):
+        st.subheader("Doctor referral and next steps", anchor=False)
+        st.write(urgency + " · " + specialist)
+        st.write(action)
+        st.caption(reason)
+        st.caption(
+            "Clinician review pending. Only a licensed clinician can prescribe medication."
+        )
+    old = "eyes" not in r
+    if not old:
+        st.caption(
+            "Page 6 contains referral guidance. Page 7 is a fillable clinician worksheet. Save the completed copy separately in a PDF reader."
+        )
+    else:
+        st.caption(
+            "Archived report in its original format. Earlier visits do not contain the new questionnaire."
+        )
     c, d = st.columns(2)
     c.download_button(
-        "Download PDF report",
+        "Download PDF report" if old else "Download 7-page PDF report",
         base64.b64decode(r["pdf"]),
-        r["id"] + ".pdf",
+        "RetinaAI_Prediction_Report_" + r["id"] + ".pdf",
         "application/pdf",
         key="pdf" + r["id"],
         on_click="ignore",
@@ -150,8 +171,16 @@ def scores(r):
     d.download_button(
         "Download scores",
         records.as_text(
-            {k: r[k] for k in ("scores", "review", "id", "demo")}
-            | {"classes": NAMES, "model": "3.1 portable"}
+            {
+                "id": r["id"],
+                "demo": r["demo"],
+                "classes": NAMES,
+                "model": "3.1 portable",
+                "eyes": {
+                    side: {k: v[k] for k in ("scores", "review")}
+                    for side, v in views(r).items()
+                },
+            }
         ),
         r["id"] + ".json",
         "application/json",
@@ -165,158 +194,387 @@ def clear_result():
         S.pop(k, None)
 
 
+def reset_exam():
+    clear_result()
+    S.pop("exam32", None)
+    S.pop("edit32", None)
+    S.flow32 = uuid.uuid4().hex[:12]
+
+
+def start_visit(pid=None):
+    reset_exam()
+    S.next_patient32 = pid
+
+
 def predict():
     title(
         "Screening",
         "Image prediction",
-        "Only authorized, de-identified fundus images. Photos are processed on the server. Use fictional details for all records.",
+        "1  Select patient    /    2  Basic questions    /    3  Retinal photographs    /    4  Report",
     )
+    st.caption(
+        "Use fictional patient records and authorized, de-identified photographs only. The server processes images for research."
+    )
+    patients = S.db["patients"]
     if S.pop("demo_next", False):
-        S.source32 = "Demo photo"
-    source = st.radio(
-        "Image source",
-        ["Upload image", "Camera", "Demo photo"],
-        horizontal=True,
-        key="source32",
-        on_change=clear_result,
+        start_visit("DEMO")
+    if "next_patient32" in S:
+        S.patient32 = S.pop("next_patient32")
+    if "flow32" not in S:
+        reset_exam()
+    st.subheader("1 · Select patient", anchor=False)
+    if S.get("patient32") not in [None, "DEMO", *patients]:
+        S.patient32 = None
+        reset_exam()
+    pid = st.selectbox(
+        "Patient",
+        [*patients, "DEMO"],
+        index=None,
+        placeholder="Select a registered patient or the demo case",
+        format_func=lambda k: (
+            "Demo patient · sample photo only"
+            if k == "DEMO"
+            else patients[k]["name"] + " · " + k
+        ),
+        key="patient32",
+        on_change=reset_exam,
     )
-    demo = source == "Demo photo"
+    if st.button("Register a new patient", icon=":material/person_add:"):
+        reset_exam()
+        st.switch_page(S.routes32["Patients"])
+    if not pid:
+        st.info(
+            "Register a patient first or choose the demo patient to try the full workflow."
+        )
+        return
+    demo = pid == "DEMO"
+    person = (
+        {
+            "name": "Demo patient",
+            "age": "50",
+            "gender": "Not specified",
+            "diabetes": "Unknown",
+        }
+        if demo
+        else patients[pid]
+    )
+    if not demo and not person.get("consent"):
+        st.error("This record requires processing and storage permission.")
+        return
+    st.text(
+        person["name"]
+        + "   /   "
+        + pid
+        + "   /   Diabetes: "
+        + person.get("diabetes", "Unknown")
+    )
+    if demo:
+        st.caption(
+            "Fictional demo. The public CC0 left-eye photograph by Mikael Häggström is provided by scikit-image. No history entry is created."
+        )
+    st.subheader("2 · Basic questions and examination", anchor=False)
+    flow = S.flow32
+    if S.get("exam32", {}).get("pid", pid) != pid:
+        reset_exam()
+        st.rerun()
+    if "exam32" not in S:
+        edit = S.pop("edit32", None)
+        if edit and edit["pid"] == pid:
+            S[flow + "day"] = date.fromisoformat(edit["day"])
+            if not demo:
+                S[flow + "eye"] = edit["eye"]
+            fields = {
+                "Sudden vision changes": "urgent",
+                "Other vision symptoms": "symptoms",
+                "Prior retinal treatment": "prior",
+                "Screening centre": "center",
+                "Screening operator": "op",
+                "Referring healthcare provider": "from",
+                "Diabetes history": "diabetes",
+                "Examination notes": "notes",
+            }
+            for k, v in edit["details"].items():
+                S[flow + fields.get(k, k)] = v
+
+        def ask(q, label, options, default=None):
+            if default is not None and flow + q not in S:
+                S[flow + q] = options[default]
+            return st.radio(label, options, index=None, horizontal=True, key=flow + q)
+
+        with st.container(border=True):
+            a, b = st.columns(2)
+            day = a.date_input(
+                "Screening date", max_value=date.today(), key=flow + "day"
+            )
+            eye = b.radio(
+                "Eye examined",
+                ["Right", "Left", "Both"],
+                index=1 if demo else None,
+                horizontal=True,
+                disabled=demo,
+                key=flow + "eye",
+            )
+            options = ["Yes", "No", "Unsure"]
+            sudden = ask(
+                "urgent",
+                "Any sudden vision loss, new flashes, many new floaters or a curtain-like shadow?",
+                options,
+                1 if demo else None,
+            )
+            if sudden == "Yes":
+                st.error(URGENT)
+            else:
+                st.caption(
+                    "For sudden vision changes, seek emergency eye care immediately. Do not wait for this screening."
+                )
+            symptoms = ask(
+                "symptoms",
+                "Any other vision problems, such as persistent blurred vision?",
+                options,
+                1 if demo else None,
+            )
+            prior = ask(
+                "prior",
+                "Has the patient had retinal treatment before?",
+                options,
+                2 if demo else None,
+            )
+            details = {
+                "Sudden vision changes": sudden,
+                "Other vision symptoms": symptoms,
+                "Prior retinal treatment": prior,
+            }
+            a, b = st.columns(2)
+            details["Screening centre"] = a.text_input(
+                "Screening centre", max_chars=80, key=flow + "center"
+            )
+            details["Screening operator"] = b.text_input(
+                "Screening operator", max_chars=60, key=flow + "op"
+            )
+            details["Referring healthcare provider"] = st.text_input(
+                "Referring healthcare provider", max_chars=80, key=flow + "from"
+            )
+            details["Diabetes history"] = a.text_area(
+                "Diabetes history", max_chars=240, key=flow + "diabetes"
+            )
+            details["Examination notes"] = b.text_area(
+                "Examination notes", max_chars=240, key=flow + "notes"
+            )
+            with st.expander("Referral provider and appointment (optional)"):
+                st.caption(
+                    "Only enter fictional referral details for this research demo. No appointment will be booked."
+                )
+                for name in [
+                    "Referral provider",
+                    "Specialty",
+                    "Clinic or hospital",
+                    "Clinic address",
+                    "Clinic contact",
+                    "Appointment",
+                ]:
+                    details[name] = st.text_input(name, key=flow + name, max_chars=80)
+            consent = demo or st.checkbox(
+                "I have permission to process this patient's de-identified photograph and save the report in this session.",
+                key=flow + "permission",
+            )
+            if st.button(
+                "Continue to images",
+                type="primary",
+                icon=":material/arrow_forward:",
+                icon_position="right",
+            ):
+                if not all([eye, sudden, symptoms, prior, day]):
+                    st.warning(
+                        "Choose the eye, screening date and an answer to all three questions."
+                    )
+                elif person.get("dob") and str(day) < person["dob"]:
+                    st.warning(
+                        "The screening date must be on or after the date of birth."
+                    )
+                elif not consent:
+                    st.warning("Confirm processing permission before continuing.")
+                else:
+                    clear_result()
+                    S.exam32 = {
+                        "pid": pid,
+                        "day": str(day),
+                        "eye": eye,
+                        "details": details,
+                        "visit": uuid.uuid4().hex[:12],
+                    }
+                    st.rerun()
+        return
+    exam = S.exam32
+    details = exam["details"]
+    eye = exam["eye"]
+    day = exam["day"]
+    if details["Sudden vision changes"] == "Yes":
+        st.error(URGENT)
+    st.caption(
+        day
+        + " · "
+        + eye
+        + " eye"
+        + ("s" if eye == "Both" else "")
+        + " · Questions completed"
+    )
+    with st.expander("Review answers"):
+        for name, value in details.items():
+            if value:
+                st.text(name + ": " + value)
+    if st.button(
+        "Edit examination",
+        help="Changing the examination clears the active photographs. Saved reports are unchanged.",
+    ):
+        S.pop("exam32")
+        S.edit32 = exam
+        clear_result()
+        st.rerun()
+    st.subheader("3 · Retinal photographs", anchor=False)
+    sides = ["Right", "Left"] if eye == "Both" else [eye]
+    photos = {}
+    inputs = {}
     if demo:
         from skimage import data
 
-        im = Image.fromarray(data.retina())
-        filename = "Demo retina.png"
-        digest = "demo-v1"
-        st.caption(
-            "Public demonstration image · Mikael Häggström, CC0 via scikit-image. Excluded from patient records and session statistics."
-        )
-        pid = ""
-        eye = "Left"
-        details = {}
-        day = date.today()
+        photos["Left"] = Image.fromarray(data.retina())
+        inputs["Left"] = ("Demo retina.png", "demo")
     else:
-        consent = st.checkbox(
-            "I have permission to process this de-identified photograph on the server.",
-            on_change=clear_result,
-        )
-        if not consent:
-            st.caption("Confirm permission to enable image capture or upload.")
-            return
-        photo = (
-            st.camera_input(
-                "Capture an existing fundus photograph", on_change=clear_result
-            )
-            if source == "Camera"
-            else st.file_uploader(
-                "Drop a fundus photograph here",
-                type=["jpg", "jpeg", "png"],
-                max_upload_size=12,
+        for side in sides:
+            suffix = exam["visit"] + side
+            source = st.radio(
+                side + " eye source",
+                ["Upload image", "Camera"],
+                key=suffix + "src",
+                horizontal=True,
                 on_change=clear_result,
             )
-        )
-        if not photo:
-            return
-        try:
-            im = ai.decode(photo.getvalue())
-        except ValueError as e:
-            st.error(str(e))
-            return
-        filename = photo.name[:100] if source != "Camera" else "camera.jpg"
-        digest = hashlib.sha256(photo.getvalue()).hexdigest()
-        patients = S.db["patients"]
-        a, b = st.columns(2)
-        pid = a.selectbox(
-            "Patient (optional)",
-            ["", *patients],
-            format_func=lambda k: k + " · " + patients[k]["name"] if k else "Anonymous",
-            on_change=clear_result,
-        )
-        eye = b.radio(
-            "Eye examined",
-            ["Right", "Left", "Both", "Unspecified"],
-            horizontal=True,
-            index=3,
-            on_change=clear_result,
-        )
-        with st.expander("Examination details"):
-            day = st.date_input("Screening date", max_value=date.today())
-            details = {
-                k: st.text_input(k, max_chars=240)
-                for k in [
-                    "Screening centre",
-                    "Referring healthcare provider",
-                    "Screening operator",
-                    "Diabetes history",
-                    "Examination notes",
-                ]
-            }
-            st.caption(
-                "When examining both eyes, submit a separate photograph and record for each eye."
+            photo = (
+                st.camera_input(
+                    "Capture the " + side.lower() + " fundus photograph",
+                    key=suffix + "cam",
+                    on_change=clear_result,
+                )
+                if source == "Camera"
+                else st.file_uploader(
+                    side + " eye · JPEG or PNG",
+                    type=["jpg", "jpeg", "png"],
+                    max_upload_size=12,
+                    key=suffix + "file",
+                    on_change=clear_result,
+                )
             )
-    key = (digest, pid, eye, str(day), tuple(details.items()))
-    if S.get("bound32") != key:
+            if photo:
+                try:
+                    photos[side] = ai.decode(photo.getvalue())
+                except ValueError as error:
+                    st.error(str(error))
+                    return
+                inputs[side] = (
+                    photo.name[:100] if source != "Camera" else side + "-camera.jpg",
+                    hashlib.sha256(photos[side].tobytes()).hexdigest(),
+                )
+        if len(photos) != len(sides):
+            return
+        if len(sides) == 2 and inputs["Right"][1] == inputs["Left"][1]:
+            st.warning(
+                "The same photograph was supplied twice. Use one distinct image per eye."
+            )
+            return
+    binding = (exam["visit"], tuple(inputs.items()))
+    if S.get("bound32") != binding:
         clear_result()
-        S.bound32 = key
-    ok, contrast, colour = ai.quality(im)
-    small = ImageOps.contain(im, (920, 920))
-    better = ImageOps.autocontrast(small, cutoff=1)
-    a, b = st.columns(2)
-    a.image(small, caption="Original", width="stretch")
-    b.image(better, caption="Enhanced preview only", width="stretch")
-    st.caption(
-        f"{im.width} × {im.height} px   ·   Green channel contrast {contrast}   ·   Retinal colour coverage {colour}%"
-    )
-    if not ok:
-        st.warning(
-            "Too little retinal colour or contrast. Choose a clearer photograph. No prediction was saved."
+        S.bound32 = binding
+    small = {}
+    better = {}
+    for side, im in photos.items():
+        ok, contrast, colour = ai.quality(im)
+        small[side] = ImageOps.contain(im, (820, 820))
+        better[side] = ImageOps.autocontrast(small[side], cutoff=1)
+        a, b = st.columns(2)
+        a.image(small[side], caption=side + " · Original", width="stretch")
+        b.image(better[side], caption=side + " · Enhanced preview", width="stretch")
+        st.caption(
+            f"{im.width} × {im.height} px   ·   Green channel contrast {contrast}   ·   Retinal colour coverage {colour}%"
         )
-        return
-    if st.button(
-        "Analyze image",
+        if not ok:
+            st.warning(
+                side
+                + " eye lacks sufficient retinal colour or contrast. Replace it before continuing."
+            )
+            return
+    if "current32" not in S and st.button(
+        "Analyze images" if eye == "Both" else "Analyze image",
         type="primary",
         icon=":material/document_scanner:",
         width="stretch",
     ):
-        clear_result()
-        S.bound32 = key
-        if not demo and (
-            len(S.db["rows"]) >= 40 or len(records.as_text(S.db)) > 28 * 1024**2
-        ):
+        if not demo and len(S.db["rows"]) >= 40:
             st.warning(
                 "Session full. Back up your records before clearing this session."
             )
             return
         model, _ = runtime()
+        results = {}
+        for side, im in photos.items():
+            try:
+                results[side] = dict(ai.grade(model, im), file=inputs[side][0])
+            except ValueError as error:
+                st.warning(side + " eye · " + str(error))
+                return
+            except Exception:
+                st.error("Analysis could not finish. No report was saved.")
+                return
+        r = {
+            **results[sides[0]],
+            "eyes": results,
+            "id": uuid.uuid4().hex[:12],
+            "file": " / ".join(x[0] for x in inputs.values()),
+            "patient": pid,
+            "eye": eye,
+            "date": day,
+            "details": details.copy(),
+            "demo": demo,
+        }
         try:
-            prediction = ai.grade(model, im)
+            r["pdf"] = base64.b64encode(
+                records.report(r, small, better, person)
+            ).decode()
         except ValueError as e:
             st.warning(str(e))
             return
-        except Exception:
-            st.error("The model could not complete analysis. No grade was saved.")
-            return
-        r = dict(
-            prediction,
-            id=uuid.uuid4().hex[:12],
-            file=filename,
-            patient=pid,
-            eye=eye,
-            date=str(day),
-            details=details,
-            demo=demo,
-        )
-        r["pdf"] = base64.b64encode(records.report(r, small, better)).decode()
         if not demo:
+            if len(records.as_text(S.db)) + len(records.as_text(r)) > 30 * 1024**2:
+                st.warning(
+                    "Save a backup before starting a new session. Adding this visit would exceed the backup size limit."
+                )
+                return
             S.db["rows"].insert(0, r)
         S.current32 = r
     if "current32" not in S:
         return
     r = S.current32
+    st.subheader("4 · Results and report", anchor=False)
     st.success(
-        f"Fundus check passed · {r['fundus']:.1%} score"
-        + (" · Demo only" if demo else " · Saved to session history")
+        "Fundus check passed · "
+        + ("Demo only" if demo else "Saved to prediction history")
     )
     scores(r)
+    if st.button("Start new screening"):
+        start_visit()
+        st.rerun()
+    side = (
+        st.radio(
+            "Explore eye",
+            sides,
+            horizontal=True,
+            on_change=lambda: (S.pop("overlay32", None), S.pop("map32", None)),
+        )
+        if len(sides) > 1
+        else sides[0]
+    )
+    im = photos[side]
+    r = r["eyes"][side]
     st.subheader("Image explorer")
     st.caption(
         "These views are exploratory. Highlighted areas do not establish the presence of a lesion."
@@ -434,11 +692,19 @@ def patients():
                     eyes=eyes,
                     consent=datetime.now(timezone.utc).isoformat(),
                 )
+                S.last_registered32 = pid
                 st.success(
-                    "Registered "
-                    + pid
-                    + ". You can now link a photo in Image prediction."
+                    "Registered " + pid + ". Continue to the screening questions."
                 )
+    with reg:
+        new_pid = S.get("last_registered32")
+        if new_pid in people and st.button(
+            "Start screening for " + people[new_pid]["name"],
+            key="screen_registered",
+            icon=":material/add_a_photo:",
+        ):
+            start_visit(new_pid)
+            st.switch_page(S.routes32["Predict"])
     with search:
         query = st.text_input("Search by ID, name, phone or email").lower().strip()
         matches = [
@@ -454,6 +720,9 @@ def patients():
                 matches,
                 format_func=lambda k: k + " · " + people[k]["name"],
             )
+            if st.button("Screen selected patient", icon=":material/add_a_photo:"):
+                start_visit(pid)
+                st.switch_page(S.routes32["Predict"])
             st.json(people[pid])
             rows = [r for r in S.db["rows"] if r["patient"] == pid]
             st.write(f"{len(rows)} linked screenings")
@@ -529,7 +798,10 @@ def history():
         r
         for r in S.db["rows"]
         if query in (r["file"] + " " + r["patient"]).casefold()
-        and label in ["All grades", NAMES[score_index(r["scores"])]]
+        and (
+            label == "All grades"
+            or any(label == NAMES[score_index(v["scores"])] for v in views(r).values())
+        )
         and (not when or str(when) == r["date"])
     ]
     if not rows:
@@ -583,7 +855,11 @@ def analytics():
         b.metric("Patients", len(S.db["patients"]))
         c.metric(
             "Grade disagreements",
-            sum(score_index(r["scores"]) != score_index(r["review"]) for r in rows),
+            sum(
+                score_index(v["scores"]) != score_index(v["review"])
+                for r in rows
+                for v in views(r).values()
+            ),
         )
         if rows:
             st.bar_chart(
@@ -591,7 +867,11 @@ def analytics():
                     {
                         "Grade": NAMES,
                         "Count": [
-                            sum(score_index(r["scores"]) == i for r in rows)
+                            sum(
+                                score_index(v["scores"]) == i
+                                for r in rows
+                                for v in views(r).values()
+                            )
                             for i in range(5)
                         ],
                     }
@@ -708,7 +988,7 @@ def about():
         "A non-commercial student research project for exploring diabetic retinopathy grading.",
     )
     st.write(
-        "Compare image scores, review small regions and export a research report. This tool is experimental and cannot replace a professional examination."
+        "Compare image scores, review small regions and export a seven-page screening report. This tool is experimental and cannot replace a professional examination."
     )
     st.subheader("Data and privacy")
     st.write(
@@ -756,7 +1036,7 @@ def run():
     st.logo(str(DOCS / "icon.svg"), size="large")
     page = st.navigation(
         {
-            "RetinaAI   /   3.2": list(routes.values())[:4],
+            "RetinaAI   /   3.2.1": list(routes.values())[:4],
             "Insights": list(routes.values())[4:],
         },
         expanded=True,

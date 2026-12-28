@@ -1,23 +1,148 @@
-"""Run on a source checkout without desktop model files."""
+"""Verify screening order and reports in the same web entry point used in production."""
 
-import unittest
+import base64, io, unittest, zipfile
 from pathlib import Path
 from streamlit.testing.v1 import AppTest
+from PIL import Image, ImageOps
+import private_inference as ai
+import cloud_records as records
+from screening_pdf import flags, guidance
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class ReportTests(unittest.TestCase):
+    def test_uncertain_and_emergency(self):
+        v = dict(
+            scores=[0.25, 0.31, 0.18, 0.21, 0.05], review=[0.85, 0.05, 0.04, 0.04, 0.02]
+        )
+        self.assertIn("disagree", flags(v))
+        self.assertIn("low top score", flags(v))
+        r = dict(v, eye="Right", details={})
+        self.assertIn("inconclusive", guidance(r)[-1])
+        r["details"]["Sudden vision changes"] = "Yes"
+        self.assertEqual(guidance(r)[0], "Immediate")
+
+    def test_patient_snapshot(self):
+        v = dict(scores=[1, 0, 0, 0, 0], review=[1, 0, 0, 0, 0], file="study.png")
+        img = Image.new("RGB", (300, 300))
+        row = dict(
+            v,
+            patient="P0123456789",
+            eye="Right",
+            date="2026-01-01",
+            demo=False,
+            id="a0123456789b",
+            eyes={"Right": v},
+            details={"Examination notes": "long note " * 24},
+        )
+        raw = records.report(
+            row,
+            {"Right": img},
+            {"Right": img},
+            {"name": "Test name", "medical": "x" * 500, "eyes": "y" * 500},
+        )
+        self.assertIn(b"/Count 7", raw)
+        self.assertIn(b"/AcroForm", raw)
+        for field in (
+            "medication",
+            "dosage",
+            "findings",
+            "reviewer",
+            "diagnosis",
+            "followup",
+            "plan",
+            "credentials",
+            "review_date",
+        ):
+            self.assertIn(("(" + field + ")").encode(), raw)
+        row["pdf"] = base64.b64encode(raw).decode()
+        with zipfile.ZipFile(io.BytesIO(records.patient_zip({}, [row]))) as archive:
+            self.assertEqual(raw, archive.read(row["id"] + ".pdf"))
+
+
 @unittest.skipIf((ROOT / "model/final_model.keras").is_file(), "Desktop mode")
 class PublicEntryTest(unittest.TestCase):
-    def test_no_admin_or_model_prompt(self):
-        t = AppTest.from_file(str(ROOT / "app.py"), default_timeout=25).run()
+    def go(self, label):
+        next(b for b in self.t.button if b.label == label).click().run()
+        self.assertFalse(self.t.exception)
+
+    def setUp(self):
+        t = self.t = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
         self.assertFalse(t.exception)
         self.assertFalse(t.text_input)
         self.assertFalse(t.file_uploader)
-        self.assertEqual(t.button[0].label, "Analyze image")
-        t.button[0].click().run()
-        self.assertFalse(t.exception)
+        self.go("Start screening")
+        self.assertIsNone(t.selectbox[0].value)
+        self.assertFalse(t.radio)
         self.assertFalse(t.file_uploader)
-        t.checkbox[0].check().run()
-        self.assertEqual(len(t.file_uploader), 1)
+
+    def register(self):
+        t = self.t
+        self.go("Register a new patient")
+        t.text_input[0].set_value("Test Alpha")
+        t.number_input[0].set_value(55)
+        t.checkbox[0].check()
+        t.checkbox[1].check()
+        self.go("Register patient")
+        self.go("Start screening for Test Alpha")
+        self.assertFalse(t.file_uploader)
+        self.go("Continue to images")
+        self.assertFalse(t.file_uploader)
+        t.radio[0].set_value("Both")
+        for a in t.radio[1:]:
+            a.set_value("No")
+        t.text_input[0].set_value("Study Centre A")
+        self.go("Continue to images")
+        self.assertFalse(t.file_uploader)
+        t.checkbox[0].check()
+        self.go("Continue to images")
+        self.assertEqual(len(t.file_uploader), 2)
         self.assertNotIn("onnx", str(t.file_uploader[0].proto).lower())
+
+    def test_edit_and_patient_change(self):
+        self.register()
+        t = self.t
+        self.go("Edit examination")
+        self.assertEqual(t.text_input[0].value, "Study Centre A")
+        self.assertFalse(t.file_uploader)
+        t.selectbox[0].select("DEMO").run()
+        self.assertEqual(t.text_input[0].value, "")
+        self.assertFalse(t.file_uploader)
+
+    @unittest.skipUnless(
+        all(
+            (ai.CACHE / n).is_file() or (ROOT / "browser-models" / n).is_file()
+            for n in ai.SIZES
+        ),
+        "Requires private 3.1 release",
+    )
+    def test_both_eyes(self):
+        from skimage import data
+
+        self.register()
+        t = self.t
+
+        def jpeg(pic):
+            buf = io.BytesIO()
+            pic.save(buf, format="JPEG")
+            return buf.getvalue()
+
+        pic = Image.fromarray(data.retina())
+        t.file_uploader[0].upload("right.jpg", jpeg(pic), "image/jpeg").run()
+        t.file_uploader[1].upload("left.jpg", jpeg(pic), "image/jpeg").run()
+        self.assertIn("twice", t.warning[0].value)
+        self.assertFalse(t.session_state["db"]["rows"])
+        t.file_uploader[1].clear().run()
+        t.file_uploader[1].upload(
+            "left.jpg", jpeg(ImageOps.mirror(pic)), "image/jpeg"
+        ).run()
+        self.go("Analyze images")
+        rows = t.session_state["db"]["rows"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(rows[0]["eyes"]), 2)
+        self.assertEqual(len(records.history_csv(rows).splitlines()), 3)
+        self.assertIn(b"/Count 7", base64.b64decode(rows[0]["pdf"]))
+        t.selectbox[0].select("DEMO").run()
+        self.assertFalse(t.file_uploader)
+        self.assertFalse(t.get("download_button"))
