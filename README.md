@@ -1,4 +1,4 @@
-# RetinaAI 3.2.1
+# RetinaAI 3.2.2
 
 [Open the screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Project and benchmarks](https://24cs043-maker.github.io/Retina-Ai/) · [Model evaluation](RELEASE31.md)
 
@@ -8,7 +8,9 @@ This non-commercial research project cannot confirm or rule out disease. Use onl
 
 Select or register a fictional patient, complete the examination questions and confirm permission. Then upload or capture one photograph per selected eye. For a guided demonstration, select the demo patient. The server runs both classifiers automatically. The optional spot preview needs at least 768 pixels per side. A 5 × 5 occlusion view measures score changes when part of the input is covered.
 
-New reports have seven pages. Page 6 contains suggested follow-up and referral details. Page 7 is an unsigned PDF worksheet for a licensed clinician. Nothing is automatically prescribed, signed, scheduled or sent. Download a copy before leaving the session. Edits in a PDF viewer do not update the stored report. Historical reports keep their original content.
+Use the top navigation to switch pages. The footer opens the privacy policy without leaving a screening.
+
+Choose **Download report** for the seven-page PDF. Page 6 uses the same result-based specialist suggestion as the screen. The app applies rules to both models across all submitted eyes and the symptom answers. It does not ask patients to select a doctor or provide appointment details. Page 7 is an unsigned PDF worksheet for a licensed clinician. Nothing is automatically prescribed, signed, scheduled or sent. Download a copy before leaving the session. Edits in a PDF viewer do not update the stored report. Historical reports keep their original content.
 
 The 60% top-score and 15-point margin criteria come from V1. Either model failing these checks or disagreeing with the other flags an inconclusive output. These are unvalidated research checks. Sudden vision symptoms take priority over model scores. See [National Eye Institute warning signs](https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/retinal-detachment) and [finding an eye doctor](https://www.nei.nih.gov/eye-health-information/healthy-vision/finding-eye-doctor).
 

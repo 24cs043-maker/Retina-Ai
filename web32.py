@@ -62,7 +62,7 @@ def title(section, name, description):
 def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
-        st.html("""<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V3.2.1</div>
+        st.html("""<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V3.2.2</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
         <p class="intro">Explore a fundus photograph, compare two experimental grades and inspect small regions in detail.</p>""")
         if st.button(
@@ -129,42 +129,30 @@ def summary(rows):
 
 
 def scores(r):
-    for side, v in views(r).items():
-        st.subheader(side + " eye", anchor=False)
-        if flags(v):
-            st.warning("Inconclusive · " + flags(v))
-        a, b = st.columns(2)
-        for col, k, name in [(a, "scores", "Consensus"), (b, "review", "Mild review")]:
-            with col.container(border=True):
-                st.caption(name + " · top model grade")
-                st.subheader(NAMES[score_index(v[k])], anchor=False)
-                for label, x in zip(NAMES, v[k]):
-                    st.progress(float(x), text=f"{label}   ·   {x:.2%}")
     urgency, specialist, action, reason = guidance(r)
-    with st.container(border=True):
-        st.subheader("Doctor referral and next steps", anchor=False)
-        st.write(urgency + " · " + specialist)
-        st.write(action)
-        st.caption(reason)
+    with st.container(border=True, key="recommendation"):
+        st.html('<div class="eyebrow">Suggested eye care</div>')
+        st.subheader(specialist, anchor=False)
+        if urgency == "Immediate":
+            st.error(action)
+        else:
+            st.write(f"**{urgency}** · {action}")
+        st.write(reason)
         st.caption(
-            "Clinician review pending. Only a licensed clinician can prescribe medication."
+            "Based on the screening scores and reported symptoms. A clinician must confirm the findings and decide on treatment."
         )
-    old = "eyes" not in r
-    if not old:
+    if "eyes" not in r:
         st.caption(
-            "Page 6 contains referral guidance. Page 7 is a fillable clinician worksheet. Save the completed copy separately in a PDF reader."
-        )
-    else:
-        st.caption(
-            "Archived report in its original format. Earlier visits do not contain the new questionnaire."
+            "Archived report in its original format. Earlier visits lack the new questionnaire."
         )
     c, d = st.columns(2)
     c.download_button(
-        "Download PDF report" if old else "Download 7-page PDF report",
+        "Download report",
         base64.b64decode(r["pdf"]),
         "RetinaAI_Prediction_Report_" + r["id"] + ".pdf",
         "application/pdf",
         key="pdf" + r["id"],
+        type="primary",
         on_click="ignore",
         icon=":material/picture_as_pdf:",
     )
@@ -187,6 +175,18 @@ def scores(r):
         key="json" + r["id"],
         on_click="ignore",
     )
+
+    for side, v in views(r).items():
+        st.subheader(side + " eye", anchor=False)
+        if flags(v):
+            st.warning("Inconclusive · " + flags(v))
+        a, b = st.columns(2)
+        for col, k, name in [(a, "scores", "Consensus"), (b, "review", "Mild review")]:
+            with col.container(border=True):
+                st.caption(name + " · top model grade")
+                st.subheader(NAMES[score_index(v[k])], anchor=False)
+                for label, x in zip(NAMES, v[k]):
+                    st.progress(float(x), text=f"{label}   ·   {x:.2%}")
 
 
 def clear_result():
@@ -287,14 +287,12 @@ def predict():
                 "Sudden vision changes": "urgent",
                 "Other vision symptoms": "symptoms",
                 "Prior retinal treatment": "prior",
-                "Screening centre": "center",
-                "Screening operator": "op",
-                "Referring healthcare provider": "from",
                 "Diabetes history": "diabetes",
                 "Examination notes": "notes",
             }
             for k, v in edit["details"].items():
-                S[flow + fields.get(k, k)] = v
+                if k in fields:
+                    S[flow + fields[k]] = v
 
         def ask(q, label, options, default=None):
             if default is not None and flow + q not in S:
@@ -345,34 +343,12 @@ def predict():
                 "Prior retinal treatment": prior,
             }
             a, b = st.columns(2)
-            details["Screening centre"] = a.text_input(
-                "Screening centre", max_chars=80, key=flow + "center"
-            )
-            details["Screening operator"] = b.text_input(
-                "Screening operator", max_chars=60, key=flow + "op"
-            )
-            details["Referring healthcare provider"] = st.text_input(
-                "Referring healthcare provider", max_chars=80, key=flow + "from"
-            )
             details["Diabetes history"] = a.text_area(
                 "Diabetes history", max_chars=240, key=flow + "diabetes"
             )
             details["Examination notes"] = b.text_area(
                 "Examination notes", max_chars=240, key=flow + "notes"
             )
-            with st.expander("Referral provider and appointment (optional)"):
-                st.caption(
-                    "Only enter fictional referral details for this research demo. No appointment will be booked."
-                )
-                for name in [
-                    "Referral provider",
-                    "Specialty",
-                    "Clinic or hospital",
-                    "Clinic address",
-                    "Clinic contact",
-                    "Appointment",
-                ]:
-                    details[name] = st.text_input(name, key=flow + name, max_chars=80)
             consent = demo or st.checkbox(
                 "I have permission to process this patient's de-identified photograph and save the report in this session.",
                 key=flow + "permission",
@@ -988,7 +964,7 @@ def about():
         "A non-commercial student research project for exploring diabetic retinopathy grading.",
     )
     st.write(
-        "Compare image scores, review small regions and export a seven-page screening report. This tool is experimental and cannot replace a professional examination."
+        "Compare image scores, review small regions and download a screening report. This tool is experimental and cannot replace a professional examination."
     )
     st.subheader("Data and privacy")
     st.write(
@@ -1006,12 +982,100 @@ def about():
             st.rerun()
 
 
+@st.dialog("Privacy policy", icon=":material/shield:")
+def privacy():
+    st.write(
+        "RetinaAI is a student research demo. Use fictional records and authorized, "
+        "de-identified images. Remove identifying details from filenames and photographs."
+    )
+    st.markdown("**What the app processes**")
+    st.write(
+        "Patient entries, answers and photographs go to the Streamlit server to run "
+        "the models, display results and prepare reports. The app does not send your "
+        "report to a doctor, book visits or use your uploads for training."
+    )
+    st.markdown("**Your session and downloads**")
+    st.write(
+        "Records and reports are held in server session memory. A reload or a lost "
+        "connection may clear them. Use About → Clear session to remove session records. "
+        "The demo case stays out of history."
+    )
+    st.write(
+        "PDF, CSV, JSON and ZIP exports are unencrypted. Keep them private. "
+        "Clearing the session does not delete downloads. For an encrypted backup, "
+        "use Patients → Backup & restore."
+    )
+    st.markdown(
+        "The host may process connection information under its "
+        "[privacy notice](https://www.snowflake.com/en/legal/privacy/privacy-policy/)."
+    )
+
+
+def top_bar(routes, current):
+    links = [
+        ("Dashboard", "Home"),
+        ("Patients", "Patients"),
+        ("Predict", "Screening"),
+        ("History", "History"),
+        ("Analytics", "Analytics"),
+        ("Model_Info", "Models"),
+        ("About", "About"),
+    ]
+    active = next(
+        i
+        for i, (slug, _) in enumerate(links, 1)
+        if routes[slug].url_path == current.url_path
+    )
+    icon = base64.b64encode((DOCS / "icon.svg").read_bytes()).decode()
+    st.html(
+        f"<style>.st-key-navlinks > div:nth-child({active}) a"
+        "{background:#d2f2ea;color:#005e57;box-shadow:inset 0 -2px #008475}"
+        "</style>"
+    )
+    with st.container(
+        key="topbar", horizontal=True, vertical_alignment="center", gap=None
+    ):
+        st.html(
+            f'<div class="wordmark"><img alt="" src="data:image/svg+xml;base64,{icon}">'
+            + "<span>Retina<b>AI</b></span></div>",
+            width="content",
+        )
+        with st.container(
+            key="navlinks",
+            horizontal=True,
+            gap=None,
+            width="content",
+            horizontal_alignment="center",
+            vertical_alignment="center",
+        ):
+            for slug, name in links:
+                st.page_link(routes[slug], label=name, width="content")
+
+
+@st.fragment
+def footer():
+    with st.container(
+        key="footbar", horizontal=True, vertical_alignment="center", gap="small"
+    ):
+        st.html(
+            f'<div class="credits">© {date.today().year} RetinaAI &nbsp;·&nbsp; Research use only</div>',
+            width="content",
+        )
+        if st.button("Privacy policy", type="tertiary", key="privacy_notice"):
+            privacy()
+        st.markdown(
+            f"[Documentation]({REPO}#readme) &nbsp; · &nbsp; [GitHub]({REPO}) "
+            f"&nbsp; · &nbsp; [Report an issue]({REPO}/issues)",
+            width="content",
+        )
+
+
 def run():
     st.set_page_config(
         page_title="RetinaAI · Screening workspace",
         page_icon=":material/visibility:",
         layout="wide",
-        initial_sidebar_state="auto",
+        initial_sidebar_state="collapsed",
     )
     st.html("<style>" + (ROOT / "web32.css").read_text() + "</style>")
     S.setdefault("db", {"patients": {}, "rows": []})
@@ -1033,24 +1097,13 @@ def run():
             default=slug == "Dashboard",
         )
     S.routes32 = routes
-    st.logo(str(DOCS / "icon.svg"), size="large")
-    page = st.navigation(
-        {
-            "RetinaAI   /   3.2.1": list(routes.values())[:4],
-            "Insights": list(routes.values())[4:],
-        },
-        expanded=True,
-    )
+    page = st.navigation(list(routes.values()), position="hidden")
     if st.query_params.get("service") == "provision":
         provision()
         return
-    with st.sidebar:
-        st.divider()
-        st.caption("RESEARCH ONLY")
-        st.caption(
-            "Records last for this session. Use Patients to save an encrypted backup."
-        )
+    top_bar(routes, page)
     page.run()
+    footer()
 
 
 def provision():

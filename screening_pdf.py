@@ -41,35 +41,64 @@ def guidance(r):
             "Seek emergency eye care now. Do not wait for screening or a routine appointment.",
             "Sudden visual symptoms were reported. These take priority over the model.",
         )
-    severe = any(max(top(v["scores"]), top(v["review"])) >= 3 for v in values)
+    # Escalate on the highest grade from either classifier and either eye.
+    # An inconclusive result must never downgrade a potentially serious finding.
+    highest = max(top(v[k]) for v in values for k in ("scores", "review"))
     uncertain = any(flags(v) for v in values)
-    if severe:
-        return (
-            "Prompt professional review",
-            "Ophthalmologist or retina specialist",
-            "Contact an eye specialist promptly for a dilated exam and review of the original photographs.",
-            "At least one model ranked a severe or proliferative grade highest. A clinician must check this finding.",
+    eyes = [
+        side.lower()
+        for side, v in views(r).items()
+        if highest in (top(v["scores"]), top(v["review"]))
+    ]
+    where = (
+        "both eyes"
+        if len(eyes) > 1
+        else (
+            "the " + eyes[0] + " eye"
+            if eyes[0] in ("left", "right")
+            else "the photograph"
         )
-    if (
-        uncertain
-        or d.get("Other vision symptoms") == "Yes"
-        or any(top(v["scores"]) > 0 for v in values)
-    ):
+    )
+    reason = f"At least one model ranked {NAMES[highest]} highest for {where}."
+    if uncertain:
+        reason += " The screening is inconclusive and needs professional review."
+    if highest >= 2:
+        return (
+            "Prompt specialist review",
+            "Retina specialist or ophthalmologist experienced in diabetic eye disease",
+            "Contact a specialist promptly for a dilated eye exam. Bring the original photographs for review.",
+            reason,
+        )
+    if uncertain or d.get("Other vision symptoms") == "Yes":
         return (
             "Prompt professional review",
-            "Ophthalmologist or retina specialist",
-            "Arrange an eye exam and bring the original photographs. Ask whether repeat imaging is needed.",
-            "The model output is inconclusive."
-            if uncertain
-            else "Vision symptoms were reported."
-            if d.get("Other vision symptoms") == "Yes"
-            else "A model flagged possible retinopathy. This requires independent review.",
+            "Ophthalmologist",
+            "Arrange an eye exam promptly. Ask whether you need another photograph or further tests.",
+            (
+                "You reported vision problems. "
+                if d.get("Other vision symptoms") == "Yes"
+                else ""
+            )
+            + (
+                reason
+                if highest
+                else "The model output is inconclusive."
+                if uncertain
+                else "The screening cannot rule out other causes."
+            ),
+        )
+    if highest == 1:
+        return (
+            "Professional review required",
+            "Ophthalmologist experienced in diabetic eye care",
+            "Arrange a dilated eye exam to check for early changes and discuss when to return.",
+            reason + " A clinician needs to confirm these possible early changes.",
         )
     return (
         "Professional review required",
         "Ophthalmologist or optometrist experienced in diabetic eye care",
-        "Arrange a dilated eye exam with an eye care professional. Keep existing screening appointments.",
-        "The models did not flag DR. They can miss disease, especially mild changes.",
+        "Arrange a dilated eye exam and keep any scheduled follow-up visits.",
+        "Both models ranked No DR highest. They can still miss disease, especially mild changes.",
     )
 
 
@@ -208,9 +237,8 @@ def report(r, original, enhanced, patient=None):
                 patient_age(p, r["date"]) + " / " + clean(p.get("gender")),
             ),
             ("Screening date", r["date"]),
-            ("Screening centre", d.get("Screening centre")),
-            ("Referring provider", d.get("Referring healthcare provider")),
             ("Eye examined", r["eye"]),
+            ("Suggested specialist", specialist),
             ("Overall status", "AI screening output - clinician review pending"),
         ],
         32,
@@ -245,15 +273,12 @@ def report(r, original, enhanced, patient=None):
             ("Other vision symptoms", d.get("Other vision symptoms")),
             ("Prior retinal treatment", d.get("Prior retinal treatment")),
             ("Examination date", r["date"]),
-            ("Screening centre", d.get("Screening centre")),
-            ("Referring provider", d.get("Referring healthcare provider")),
             ("Eye examined", r["eye"]),
             ("Examination notes", d.get("Examination notes")),
             (
                 "Image quality",
                 "Basic colour, contrast and fundus checks passed. Clinical gradability is unconfirmed.",
             ),
-            ("Screening operator", d.get("Screening operator")),
             (
                 "Processing permission",
                 "Public demo image" if r["demo"] else "Confirmed for this submission",
@@ -329,7 +354,7 @@ def report(r, original, enhanced, patient=None):
         y -= 250
     body(
         y - 4,
-        "Model version 3.1 portable   /   RetinaAI web 3.2.1. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
+        "Model version 3.1 portable   /   RetinaAI web 3.2.2. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
         size=10,
     )
     page(5, "Result interpretation")
@@ -383,36 +408,45 @@ def report(r, original, enhanced, patient=None):
         ],
         33,
     )
-    y = section(y - 34, "Selected referral provider")
-    y = table(
-        y,
+    y = section(y - 34, "What informed this suggestion")
+    rows = []
+    for side, v in by_eye.items():
+        result = (
+            "Consensus: "
+            + NAMES[top(v["scores"])]
+            + ". Mild review: "
+            + NAMES[top(v["review"])]
+            + "."
+        )
+        if flags(v):
+            result += " Inconclusive. " + flags(v)
+        rows.append((side + " eye", result))
+    rows.extend(
         [
-            ("Provider", d.get("Referral provider") or "No provider selected"),
-            ("Specialty", d.get("Specialty")),
-            ("Clinic or hospital", d.get("Clinic or hospital")),
-            ("Address", d.get("Clinic address")),
-            ("Contact", d.get("Clinic contact")),
-            ("Appointment", d.get("Appointment")),
-            ("Referral status", "Pending clinician confirmation"),
-        ],
-        28,
+            ("Sudden vision changes", d.get("Sudden vision changes")),
+            ("Other vision symptoms", d.get("Other vision symptoms")),
+        ]
     )
+    y = table(y, rows, 30)
     y = body(
-        y - 21,
-        "Provider details come from the examination form and are unverified. The eye care team determines timing and treatment.",
-        size=9,
+        y - 22,
+        "Sudden warning signs take priority. Otherwise, the suggestion considers the highest grade from either model across all submitted eyes, uncertainty and reported symptoms. Only an eye care professional can confirm a diagnosis.",
+        size=10,
     )
-    text(
-        44,
-        y - 14,
-        "Reference: National Eye Institute · Retinal detachment and finding an eye doctor",
-        8,
-        teal,
-    )
-    c.linkURL(
-        "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/retinal-detachment",
-        (41, y - 18, 391, y - 2),
-    )
+    y = body(y - 12, URGENT, size=10, color=ink)
+    for name, url in [
+        (
+            "National Eye Institute - Retinal detachment warning signs",
+            "https://www.nei.nih.gov/eye-health-information/eye-conditions-and-diseases/retinal-detachment",
+        ),
+        (
+            "American Diabetes Association - Eye care and referral guidance, section 12",
+            "https://doi.org/10.2337/dc26-S012",
+        ),
+    ]:
+        y -= 16
+        text(44, y, name, 9, teal)
+        c.linkURL(url, (41, y - 3, 44 + stringWidth(name, "Helvetica", 9), y + 10))
     page(7, "Clinician review and prescription")
     y = body(
         674,

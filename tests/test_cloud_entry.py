@@ -23,6 +23,31 @@ class ReportTests(unittest.TestCase):
         r["details"]["Sudden vision changes"] = "Yes"
         self.assertEqual(guidance(r)[0], "Immediate")
 
+    def test_guidance_uses_both_models_and_eyes(self):
+        def grade(i):
+            return [float(j == i) for j in range(5)]
+
+        r = {"eyes": {"Left": {"scores": grade(0), "review": grade(0)}}, "details": {}}
+        self.assertIn("optometrist", guidance(r)[1])
+        r["details"]["Other vision symptoms"] = "Yes"
+        self.assertIn("Prompt", guidance(r)[0])
+        r["details"]["Other vision symptoms"] = "No"
+        r["eyes"]["Right"] = {"scores": grade(1), "review": grade(1)}
+        self.assertIn("Mild DR", guidance(r)[-1])
+        for i in (2, 3, 4):
+            for key in ("scores", "review"):
+                right = r["eyes"]["Right"] = {"scores": grade(0), "review": grade(0)}
+                right[key] = grade(i)
+                urgency, doctor, action, reason = guidance(r)
+                self.assertIn("Prompt", urgency)
+                self.assertIn("dilated eye exam", action)
+                self.assertIn("Retina specialist", doctor)
+                self.assertIn("right eye", reason)
+                self.assertIn("inconclusive", reason)
+                self.assertIn(ai.NAMES[i], reason)
+        r["details"]["Sudden vision changes"] = "Yes"
+        self.assertEqual(guidance(r)[0], "Immediate")
+
     def test_patient_snapshot(self):
         v = dict(scores=[1, 0, 0, 0, 0], review=[1, 0, 0, 0, 0], file="study.png")
         img = Image.new("RGB", (300, 300))
@@ -92,7 +117,8 @@ class PublicEntryTest(unittest.TestCase):
         t.radio[0].set_value("Both")
         for a in t.radio[1:]:
             a.set_value("No")
-        t.text_input[0].set_value("Study Centre A")
+        self.assertFalse(t.text_input)
+        t.text_area[0].set_value("Sample diabetes history")
         self.go("Continue to images")
         self.assertFalse(t.file_uploader)
         t.checkbox[0].check()
@@ -100,14 +126,31 @@ class PublicEntryTest(unittest.TestCase):
         self.assertEqual(len(t.file_uploader), 2)
         self.assertNotIn("onnx", str(t.file_uploader[0].proto).lower())
 
+    def test_top_bar_and_privacy(self):
+        t = self.t
+        self.assertEqual(
+            [link.proto.label for link in t.get("page_link")],
+            [
+                "Home",
+                "Patients",
+                "Screening",
+                "History",
+                "Analytics",
+                "Models",
+                "About",
+            ],
+        )
+        self.assertFalse(t.sidebar.children)
+        self.assertIn("Privacy policy", [b.label for b in t.button])
+
     def test_edit_and_patient_change(self):
         self.register()
         t = self.t
         self.go("Edit examination")
-        self.assertEqual(t.text_input[0].value, "Study Centre A")
+        self.assertEqual(t.text_area[0].value, "Sample diabetes history")
         self.assertFalse(t.file_uploader)
         t.selectbox[0].select("DEMO").run()
-        self.assertEqual(t.text_input[0].value, "")
+        self.assertEqual(t.text_area[0].value, "")
         self.assertFalse(t.file_uploader)
 
     @unittest.skipUnless(
@@ -140,6 +183,9 @@ class PublicEntryTest(unittest.TestCase):
         self.go("Analyze images")
         rows = t.session_state["db"]["rows"]
         self.assertEqual(len(rows), 1)
+        self.assertEqual(t.get("download_button")[0].proto.label, "Download report")
+        self.assertIn(guidance(rows[0])[1], [h.value for h in t.subheader])
+        self.assertFalse(any("provider" in key.lower() for key in rows[0]["details"]))
         self.assertEqual(len(rows[0]["eyes"]), 2)
         self.assertEqual(len(records.history_csv(rows).splitlines()), 3)
         self.assertIn(b"/Count 7", base64.b64decode(rows[0]["pdf"]))
