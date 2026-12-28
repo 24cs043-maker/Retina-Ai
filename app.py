@@ -211,8 +211,8 @@ def main():
 
     add("RetinaAI", "Dashboard", dashboard, "dashboard", "home")
     if role != "Analyst":
-        add("RetinaAI", "Patients", "pages/6_Patients.py", "groups", "Patients")
-        add("RetinaAI", "New screening", "pages/1_Predict.py", "add_a_photo", "Predict")
+        add("RetinaAI", "Patients", "workstation/6_Patients.py", "groups", "Patients")
+        add("RetinaAI", "New screening", "workstation/1_Predict.py", "add_a_photo", "Predict")
         if role == "Clinician":
             add("Care", "Clinician review", care.review, "fact_check", "Review")
         for args in [
