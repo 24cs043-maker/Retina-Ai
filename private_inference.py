@@ -298,12 +298,24 @@ def explain(session, im, label, baseline):
     )
 
 
+STANDARD_LIMITS = (0.43, 0.64)
+TINY_LIMITS = (0.15, 0.90)
+
+
+def tiny_preview(session, im):
+    """Additional research view only. Never used to grade or update a report."""
+    with DETAIL_LOCK:
+        return _tiles(session, im, False, tiny_review=True)
+
+
 def spots(session, im, with_stats=False):
     with DETAIL_LOCK:
         return _tiles(session, im, with_stats)
 
 
-def _tiles(session, im, with_stats, *, masks_only=False):
+def _tiles(
+    session, im, with_stats, *, masks_only=False, raw_maps=False, tiny_review=False
+):
     if min(im.size) < 768:
         raise ValueError("This view requires 768 pixels on each side.")
     # Same 24 overlapping tiles and edge replication as the 3.1 detail model.
@@ -334,7 +346,10 @@ def _tiles(session, im, with_stats, *, masks_only=False):
     x = np.pad(
         x.clip(0, 255).astype(np.uint8), ((32, 32), (32, 32), (0, 0)), mode="edge"
     )
+    limits = TINY_LIMITS if tiny_review else STANDARD_LIMITS
     masks = np.zeros((1024, 1536, 2), bool)
+    if raw_maps:
+        maps = np.empty(masks.shape, dtype=np.float32)
     with LOCK:
         for i in range(0, 1024, 256):
             for j in range(0, 1536, 256):
@@ -342,11 +357,16 @@ def _tiles(session, im, with_stats, *, masks_only=False):
                 patch = a[i : i + 256, j : j + 256]
                 if y.shape != (256, 256, 2) or not np.isfinite(y).all():
                     raise Unavailable()
+                if raw_maps:
+                    maps[i : i + 256, j : j + 256] = y
+                    continue
                 m = masks[i : i + 256, j : j + 256]
-                m[:, :, 0] = y[:, :, 0] > 0.43
-                m[:, :, 1] = y[:, :, 1] > 0.64
+                m[:, :, 0] = y[:, :, 0] > limits[0]
+                m[:, :, 1] = y[:, :, 1] > limits[1]
                 patch[m[:, :, 0]] = [0, 255, 253]
                 patch[m[:, :, 1]] = [255, 196, 10]
+    if raw_maps:
+        return maps
     if masks_only:
         return masks
     image = Image.fromarray(a.astype("uint8")).resize(

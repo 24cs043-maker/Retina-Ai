@@ -50,3 +50,10 @@ disk.onkeydown=e=>{
  v=Math.min(.83,Math.max(.17,v+.06*((e.key==='ArrowDown')-(e.key==='ArrowUp'))));
  keyLens();
 };
+
+fetch('./research50.json').then(r=>r.json()).then(d=>{
+ d.spots.forEach(v=>row('spot50',v));
+ for(const [set,rows] of Object.entries(d.grading)){
+   for(const v of rows)row('grades50',[set,...v]);
+ }
+}).catch(()=>row('grades50',['Open the V5 comparison CSV for results.']));

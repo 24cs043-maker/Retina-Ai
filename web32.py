@@ -173,9 +173,11 @@ def summary_download(r):
                         ],
                         language.next_step(locale, guidance(r)[0]),
                         *labels[6:9],
-                        URGENT
-                        if locale == "English"
-                        else language.local(locale, "urgent"),
+                        (
+                            URGENT
+                            if locale == "English"
+                            else language.local(locale, "urgent")
+                        ),
                     ]
                 )
             ).encode(),
@@ -251,9 +253,11 @@ def edit_profile(pid, person, rows):
                 "Age only if birth date unavailable",
                 0,
                 130,
-                value=int(person["age"])
-                if person.get("age") and not person.get("dob")
-                else None,
+                value=(
+                    int(person["age"])
+                    if person.get("age") and not person.get("dob")
+                    else None
+                ),
             )
             updates = {}
             for key, label, limit in [
@@ -303,9 +307,11 @@ def edit_profile(pid, person, rows):
                         email=email,
                         dob=str(dob or ""),
                         age="" if age is None else str(age),
-                        age_at=str(date.today())
-                        if age is not None and str(age) != person.get("age")
-                        else person.get("age_at", ""),
+                        age_at=(
+                            str(date.today())
+                            if age is not None and str(age) != person.get("age")
+                            else person.get("age_at", "")
+                        ),
                         consent=records.now(),
                     )
                     person.pop("withdrawn", None)
@@ -451,9 +457,11 @@ def extra_questions(flow):
 def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
-        st.html("""<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V4.2</div>
+        st.html(
+            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.0</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
-        <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>""")
+        <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>"""
+        )
         active = visit.resume()
         if active and not S.get("current32"):
             st.caption("Starting over or choosing the demo replaces the current draft.")
@@ -543,11 +551,11 @@ def summary(rows):
             .get("patients", {})
             .get(r["patient"], {})
             .get("name", ""),
-            "Visit": "Retake"
-            if r.get("retake_of")
-            else "Follow-up"
-            if r.get("followup_of")
-            else "Screening",
+            "Visit": (
+                "Retake"
+                if r.get("retake_of")
+                else "Follow-up" if r.get("followup_of") else "Screening"
+            ),
             "Report": "SCR-" + r["id"].upper(),
             "Eye": side,
             "Grade": "Inconclusive" if flags(v) else NAMES[score_index(v["scores"])],
@@ -673,6 +681,7 @@ def score_details(r):
 def clear_result():
     for k in [
         "current32",
+        "tiny50",
         "overlay32",
         "map32",
         "bound32",
@@ -1235,7 +1244,7 @@ def predict():
         r = {
             **{k: results[sides[0]][k] for k in ("scores", "review", "fundus")},
             "created": records.now(),
-            "version": "4.2",
+            "version": "5.0",
             "eyes": results,
             "id": uuid.uuid4().hex[:12],
             "file": " / ".join(x[0] for x in inputs.values()),
@@ -1342,6 +1351,7 @@ def result_panel(exam, sides, demo):
     )
     owner = (r["id"], exam["visit"], side)
     if owner != S.get("layer_owner42"):
+        S.pop("tiny50", None)
         S.pop("overlay32", None)
         S.pop("map32", None)
         S.layer_owner42 = owner
@@ -1388,12 +1398,26 @@ def result_panel(exam, sides, demo):
                 st.warning(
                     "Cannot refresh this layer. The original report remains available."
                 )
+    if detail and st.button("Explore tiny spots · V5", icon=":material/search:"):
+        with st.spinner("Preparing the alternative spot map…"):
+            try:
+                S.tiny50 = (owner, ai.tiny_preview(runtime()[1], im))
+                S["layer" + exam["visit"] + side] = "Tiny spots · V5"
+            except Exception:
+                st.warning(
+                    "Could not generate this view. The original report is unchanged."
+                )
     choices = {
         "Original": im,
         "Enhanced green": ImageOps.autocontrast(im.getchannel("G")),
     }
     if "overlay32" in S:
         choices["Red spot candidates"] = S.overlay32
+    if S.get("tiny50") and S.tiny50[0] == owner:
+        choices["Tiny spots · V5"] = S.tiny50[1]
+        st.caption(
+            "V5 shows more low-score cyan candidates and fewer amber ones. Some marks are false alarms. Compare with the original image. This view cannot change the grade or PDF."
+        )
     if "map32" in S:
         choices["Score sensitivity"] = S.map32
     if len(choices) > 2:
@@ -1405,11 +1429,13 @@ def result_panel(exam, sides, demo):
             st.caption(
                 "Teal highlights regions where masking reduced the top score. This uses a 5 × 5 occlusion test."
             )
+    layer_key = "layer" + exam["visit"] + side
+    if S.get(layer_key) not in choices:
+        S[layer_key] = list(choices)[2 if len(choices) > 2 else 0]
     layer = st.radio(
         "View",
         list(choices),
-        key="layer" + exam["visit"] + side,
-        index=2 if len(choices) > 2 else 0,
+        key=layer_key,
         horizontal=True,
     )
     if layer != "Original" and st.toggle(
@@ -1552,9 +1578,11 @@ def patients():
             "Permission for image processing has been recorded.", key=prefix + "process"
         )
         storage = st.checkbox(
-            "Permission for persistent storage and record export has been recorded."
-            if casework.user() and casework.settings().get("database")
-            else "Permission for session storage and record export has been recorded.",
+            (
+                "Permission for persistent storage and record export has been recorded."
+                if casework.user() and casework.settings().get("database")
+                else "Permission for session storage and record export has been recorded."
+            ),
             key=prefix + "storage",
         )
         match_ids = [
@@ -2164,6 +2192,9 @@ def analytics():
         ux.trends(rows)
         ux.reference_results()
     with bench:
+        from research50 import comparison
+
+        comparison(DOCS)
         ux.benchmark()
         data = json.loads((DOCS / "bench.json").read_text())
         st.subheader("Five-grade results")
@@ -2271,7 +2302,7 @@ def information():
     title(
         "Research",
         "Model information",
-        "V4.2 uses the verified 3.1 portable models on the server. This is a software upgrade with no new training.",
+        "V5.0 adds an optional tiny-region view. Screening still uses the verified 3.1 portable models. New research classifiers remain offline because their errors varied across datasets.",
     )
     a, b = st.columns(2)
     for col, name, accuracy, mild, external in [
@@ -2317,7 +2348,7 @@ def information():
 
 def about():
     title(
-        "RetinaAI 4.2",
+        "RetinaAI 5.0",
         "About the project",
         "A non-commercial student research project for exploring diabetic retinopathy grading.",
     )

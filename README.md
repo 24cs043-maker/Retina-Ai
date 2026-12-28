@@ -1,8 +1,14 @@
-# RetinaAI 4.2
+# RetinaAI 5.0
 
 [Open the screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Project and benchmarks](https://24cs043-maker.github.io/Retina-Ai/) · [Model evaluation](RELEASE31.md)
 
 This non-commercial research project cannot confirm or rule out disease. Use only authorized de-identified photographs and fictional records. Independent professional review is essential. Do not use for patient care.
+
+## V5.0 research release
+
+Choose **Explore tiny spots · V5** in the image explorer for a second view of an eligible photograph. Its thresholds were selected on a validation subset. The standard overlay, report and deployed grade classifiers are unchanged. See **Analytics → Benchmarks** for the new grading trials, including errors and the reasons the experimental classifiers remain offline.
+
+[Study design and limitations](RESEARCH50.md) · [Comparison CSV](docs/research50.csv)
 
 ## 4.2 web release
 
