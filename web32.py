@@ -1526,6 +1526,21 @@ def information():
     if st.button("Check analysis service"):
         model, detail = runtime()
         st.success("Both verified models are loaded on this server.")
+        try:
+            from PIL import features
+
+            for family in ("", "Devanagari", "Kannada", "Telugu", "Tamil"):
+                language.font(family, 40)
+            if features.check("raqm"):
+                st.success(
+                    "All five summary fonts and complex text support are available."
+                )
+            else:
+                st.warning(
+                    "Complex text support unavailable. The host requires FriBidi and a Pillow build with libraqm."
+                )
+        except OSError:
+            st.warning("Some bundled fonts are unavailable on this host.")
 
 
 def about():

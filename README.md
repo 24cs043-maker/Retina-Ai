@@ -30,7 +30,7 @@ The seven-page design, navigation, dashboard and existing private model format a
 | 3.3.4 Explanations | Automatic candidate maps and masking previews in the PDF when available. Coordinates use the top left of a normalized map. Counts represent highlighted regions and cannot confirm clinical lesions. |
 | 3.3.5 Records | Edit, pause or renew permission, compare visits by eye, search by report ID and export matching eyes. Encrypted backups can cover a single patient or the session. Undo the latest screening removal within the same session. |
 | 3.3.6 Review | Compare an original PDF against its stored copy. The QR contains only a report ID. Configured staff can review pending cases, record referrals and download calendar reminders. |
-| 3.3.7 Reading | Optional large text and contrast. Separate one-page patient summaries support English, Kannada, Hindi, Telugu and Tamil. Specialist information and technical terms remain in English. Indic PDF rendering requires Pillow with libraqm and the bundled fonts. |
+| 3.3.7 Reading | Optional large text and contrast. Separate one-page patient summaries support English, Kannada, Hindi, Telugu and Tamil. Specialist information and technical terms remain in English. Indic PDF rendering requires Pillow with libraqm, the bundled fonts and the FriBidi runtime (libfribidi0 on Debian, provided via packages.txt). |
 | 3.3.8 Evaluation | Benchmarks show historical missed grades and false positives. The offline evaluator counts rejected and inconclusive images separately. |
 | 3.3.9 Reliability | Smaller reports, bounded concurrent model operations, recovery from damaged local model copies when a verified source is available, and tests for private account isolation and conflicting writes. |
 

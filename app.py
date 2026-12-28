@@ -1,4 +1,4 @@
-"""RetinaAI 3.3.9 private inference web app and local workstation."""
+"""RetinaAI 3.3.9 multilingual private inference web app and local workstation."""
 
 from pathlib import Path
 import streamlit as st
