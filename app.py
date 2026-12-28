@@ -1,30 +1,11 @@
-"""Serve the browser lab from a source checkout, or the local workstation with its pack."""
+"""RetinaAI 3.2 private inference web app and local workstation."""
 
 from pathlib import Path
-
 import streamlit as st
 
-# Run before importing any workstation modules or initializing the staff database.
-# A cloud deployment has no private pack. Never use user input to select this mode.
 if not (Path(__file__).resolve().parent / "model" / "final_model.keras").is_file():
-    st.set_page_config(
-        page_title="RetinaAI · Retinal imaging lab",
-        page_icon=":material/visibility:",
-        layout="wide",
-        initial_sidebar_state="collapsed",
-    )
-    st.navigation([st.Page(lambda: None, title="RetinaAI", default=True)], position="hidden")
-    lab_url = "https://24cs043-maker.github.io/Retina-Ai/"
-    st.html("""<style>
-    .stMainBlockContainer {max-width:none;padding:3.5rem 0 0}
-    .stMainBlockContainer [data-testid="stMarkdownContainer"] {padding:0 1rem}
-    .stMainBlockContainer iframe {height:calc(100dvh - 7rem);min-height:520px;border:0}
-    </style>""")
-    st.caption(
-        f"[Open RetinaAI in a new tab]({lab_url}) · "
-        "Research only. Select private models on your device in Analyze."
-    )
-    st.iframe(lab_url, height=920)
+    from web32 import run
+    run()
     st.stop()
 
 from utils.language import tr

@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><style>__CSS__
+body{background:transparent;padding:0;min-height:0;overflow:hidden}
+.art{height:100vh;padding:0}.orbit{width:min(75vw,81vh)}
+.floating,.tag{font:600 12px Arial;color:#174452;display:flex}
+@media(max-width:350px){.tag,.floating{font-size:10px;padding:7px}}
+</style><body id="overview"><div class="art" aria-label="Interactive illustration of the retina. Move the pointer to magnify it.">
+<div class="orbit"><div class="ticks"></div><div class="arc"></div><div id="fundus"><div id="lens"></div></div>
+<div class="floating panel"><svg viewBox="0 0 24 24"><path d="M3 10V4H9M15 4H21V10M21 14V20H15M9 20H3V14 M2 12H22"/></svg>Fundus view</div>
+<div class="tag panel"><span>⊕</span> <span id="hint">Hover to inspect</span></div></div></div><script>const $=id=>document.getElementById(id);
+const disk=$('fundus'),lens=$('lens'),orbit=disk.parentElement;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+document.addEventListener('pointermove',e=>{
+ if(!$('overview').hidden&&!reduce.matches&&e.pointerType==='mouse'){
+   orbit.style.setProperty('--x',(e.clientX/innerWidth-.5)*22+'px');
+   orbit.style.setProperty('--y',(e.clientY/innerHeight-.5)*18+'px');
+ }
+});
+function magnify(e){
+ const b=disk.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,w=b.width;
+ const z=2.1;
+ lens.style.left=x+'px';lens.style.top=y+'px';
+ lens.style.backgroundSize=2.26*w*z+'px auto';
+ const px=(w-w*2.26)*.775,py=(w-w*2.26*941/1672)*.49;
+ lens.style.backgroundPosition=(w*.17+(px-x)*z)+'px '+(w*.17+(py-y)*z)+'px';
+ lens.style.opacity=1;$('hint').textContent='2.1× detail';
+}
+disk.onpointermove=disk.onpointerdown=magnify;
+disk.onpointerleave=disk.onpointercancel=()=>{lens.style.opacity=0;$('hint').textContent='Hover to inspect'};
+if(matchMedia('(hover:none)').matches)$('hint').textContent='Touch to inspect';
+</script></body></html>

@@ -1,0 +1,22 @@
+.stApp{background:radial-gradient(ellipse 52% 67% at 78% 35%,#ffdfcd96,transparent),radial-gradient(ellipse 70% 84% at 18% 68%,#d7f3ed,transparent),linear-gradient(125deg,#edf7f6,#fffcf8 65%,#e0f0f0);color:#102e3a}
+.stApp:before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(#09757029 .8px,transparent 1px) 0 0/22px 22px;mask-image:linear-gradient(110deg,transparent 34%,#0006 100%)}
+[data-testid=stHeader]{background:transparent}
+.stMainBlockContainer{max-width:1320px;padding:4.1rem 4.5% 4rem}
+[data-testid=stSidebar]{background:#f8fdfbd9;backdrop-filter:blur(22px);border-right:1px solid white}
+[data-testid=stSidebarNav] a{padding:11px 14px;border-radius:12px}
+[data-testid=stSidebarNav] a[aria-current=page]{background:#d5f0e9;color:#00675d}
+[data-testid=stSidebarNav] a:hover{background:#e2f3ef}
+[data-testid=stSidebarNavSeparator]{display:none}
+[data-testid=stSidebarHeader] img{height:43px}
+[data-testid=stMetric],[data-testid=stVerticalBlockBorderWrapper]:has(>div>div[data-testid=stVerticalBlock]),[data-testid=stForm],[data-testid=stExpander],div[class*=st-key-card]{background:#ffffffa8;border:1px solid #ffffffec;border-radius:21px;box-shadow:0 15px 45px #193e4609;backdrop-filter:blur(14px)}
+[data-testid=stMetric]{padding:16px}
+[data-testid=stBaseButton-primary],[data-testid=stBaseButton-secondary],.stDownloadButton button{border-radius:13px;min-height:46px;font-weight:600}
+[data-testid=stBaseButton-primary]{background:#00736c;border:1px solid #00736c;box-shadow:0 10px 24px #00736c22}
+[data-testid=stBaseButton-primary]:hover{background:#005a55;transform:translateY(-1px)}
+h1,h2,h3{letter-spacing:-.045em;color:#102e3a}
+.eyebrow{display:flex;align-items:center;gap:12px;font:bold 11px Arial;letter-spacing:1.9px;text-transform:uppercase;color:#0b7068;padding:6px 0}
+.eyebrow:before{content:"";width:8px;height:8px;background:#129487;border-radius:50%;box-shadow:0 0 0 5px #158f8215}
+h1.main-title{font:650 clamp(44px,4.65vw,74px)/1.04 Arial,sans-serif;letter-spacing:-.063em;margin:16px 0 0;padding:0}
+.main-title em{font:italic 1.13em Georgia,serif;color:#00736c;letter-spacing:-.055em}
+p.intro{font-size:17px;line-height:1.65;color:#46626b;margin:15px 0 6px}
+@media(max-width:740px){.stMainBlockContainer{padding:4rem 5% 2.2rem}h1.main-title{font-size:clamp(38px,10vw,52px)}p.intro{font-size:15px}}

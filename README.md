@@ -1,29 +1,43 @@
-# RetinaAI 3.1
+# RetinaAI 3.2
 
-A research workspace for comparing diabetic retinopathy classifiers. **68.92% exact grading** on 5,242 internal images with the desktop Cross-version model. FDR26 agreement was 26.88%. The 90% goal remains unmet. Independent review is essential.
+[Open the screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Project and benchmarks](https://24cs043-maker.github.io/Retina-Ai/) · [Model evaluation](RELEASE31.md)
 
-[Read the comparison and limitations](RELEASE31.md) · [Download aggregate scores](docs/scores.csv) · [Training data credits](gpu/CREDITS.md)
+This non-commercial research project cannot confirm or rule out disease. Use only authorized de-identified photographs and fictional records. Independent professional review is essential. Do not use for patient care.
 
-## Run on GitHub Pages
+## Web workspace
 
-The public interface lives in `docs/`. Publish from **main → /docs** in Settings → Pages. The interface works at a repository subpath. To preview it locally, run `python -m http.server 8000 --bind 127.0.0.1 --directory docs` and open http://127.0.0.1:8000.
+Open Image prediction and choose a file, camera capture of an existing fundus photo, or the public demonstration. Confirm permission before uploading. The server runs both portable classifiers automatically when you click Analyze image. The optional spot preview needs at least 768 pixels per side. A 5 × 5 occlusion sensitivity view replaces V1's optional Grad-CAM. It measures score changes under masking. The app makes no treatment or referral decisions.
 
-The public dashboard and benchmarks need no model files. To analyze an authorized de-identified photo, open **Analyze** and choose both **grade.onnx** and **detail.onnx** from the extracted private pack’s **browser-models** folder. Select an image and run the comparison. The browser verifies hashes and runs two portable classifiers in a worker. It can also display a separate red-spot preview on photographs with at least 768 pixels per side. No patient accounts or medical records are hosted here. Use only a trusted version of this app when selecting private files. Close the tab to release the models.
+The application keeps records and reports in the current server session. A reload or disconnect may discard them. Use Patients → Backup & restore for passphrase-encrypted backups. Store the passphrase safely. Only restore your own backups in an empty session. PDF, CSV and patient ZIP downloads are unencrypted. Clear the workspace from About project before sharing a device. There is no public patient directory or cross-session staff account.
 
-## Streamlit Community Cloud
+This release changes the workflow. It retains the 3.1 portable models. Consensus scored 68.01% on 5,242 internal images and 24.27% on FDR26. Mild review scored 65.57% and 23.14%. Neither is validated for clinical use. The 68.92% Cross-version ensemble remains desktop only. Demo photo from [scikit-image](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.retina) by Mikael Häggström, CC0. Archived V1 grading metrics are separate from web results.
 
-Deploy `main` with `app.py` and the root `requirements.txt`. Python 3.14 is supported for this public entry point. Without the private desktop pack, it embeds the GitHub Pages lab and provides a direct link if the browser blocks embedding. No server-side TensorFlow, administrator setup, or patient database is required. Use the browser model selection instructions above. Keep the model pack and any local database off Community Cloud and GitHub.
+## Deployment for maintainers
+
+GitHub Pages serves `main/docs`. Streamlit Community Cloud runs `app.py` on Python 3.14 with `requirements.txt`. Keep the repo and deployed code under trusted control. Do not expose the private release directory through a static web server. Only the two verified ONNX files belong on the inference host. The runtime validates their size and SHA-256 before constructing CPU sessions. No model file or access credential is sent to screening visitors.
+
+For automatic recovery on a fresh host, mount `browser-models/` outside any public file serving path beside app.py, or place grade.onnx and detail.onnx at the root of a separate **private** GitHub repository. Add the following to Streamlit app secrets, using a fine-grained read-only Contents token scoped only to that private repository. Never commit the token or weights.
+
+```toml
+[models]
+repository = "OWNER/PRIVATE-REPO"
+token = "REPLACE_IN_STREAMLIT_SECRETS_ONLY"
+```
+
+For an isolated running instance, a maintainer may run `python tools/build_runtime.py PATH_TO_EXTRACTED_BROWSER_MODELS` locally and submit the resulting private bundle at the app's `?service=provision` maintenance view. It installs only the exact two preapproved byte sequences, has no download or replacement operation for an installed release, and accepts no user-supplied paths. This cache is ephemeral on Community Cloud. A replacement instance needs the private repository connection or provisioning again. Check Model information → Check analysis service and run the demo after deployment. No predictions are fabricated when the service is unavailable.
+
+Run `python -m unittest discover -s tests -p 'test_private32.py' -v` and `python -m unittest discover -s tests -p 'test_cloud_entry.py' -v` on a web checkout. Keep desktop installations separate.
 
 ## Run the complete desktop workstation
 
-The desktop launchers use `requirements-desktop.txt`, which includes the shared Streamlit pin and the original Python 3.12 machine learning dependencies. For a manual installation use `python -m pip install -r requirements-desktop.txt` in your Python 3.12 environment.
+The desktop launchers use `requirements-desktop.txt`, which includes the Streamlit pin and the original Python 3.12 machine learning dependencies. For a manual installation use `python -m pip install -r requirements-desktop.txt` in your Python 3.12 environment.
 
 1. Download the source and extract **RetinaAI-3.1-Private-Models.zip** beside **app.py**. This gives you **model/** and **browser-models/**. The pack is distributed separately to authorized users. Never move it into **docs/**.
 2. Install Python 3.12. Use **Start_RetinaAI.bat** on Windows or **bash start.sh** on Linux. The launchers check the private desktop files. Back up existing databases with their key before upgrading. Use an empty test database for demonstrations.
 3. Under **New screening → Model and explanations** choose **3.1 Cross-version** or **3.1 Early review** explicitly. Earlier options remain available. Turn off Compact mode and enable research vessel and lesion candidates, four views, candidate checks and patch comparison for the Recheck and Extended overlays.
 4. For a release check, run `python tools/verify_pack.py` and `python -m unittest discover -s tests -v` from an activated environment. Retraining instructions are in the release notes.
 
-The GitHub tree contains project source, runtime assets, aggregate reports and verification hashes. Model parameters are private. The Android companion is supplied as source. The public app uses a static frontend with ONNX Runtime Web. Streamlit remains local for authentication, records, audit, encrypted exchange, bilateral screening, PDF reports and full model comparison.
+The GitHub tree contains project source, runtime assets, aggregate reports and verification hashes. Model parameters are private. The Android companion is supplied as source. The public app runs server-side inference. The desktop installation remains local for authentication, records, audit, encrypted exchange, bilateral screening, PDF reports and full model comparison.
 
 ## Earlier release documentation
 
