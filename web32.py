@@ -458,7 +458,7 @@ def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
         st.html(
-            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.0</div>
+            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.1.1</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
         <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>"""
         )
@@ -479,11 +479,14 @@ def dashboard():
             ux.guarded_start("DEMO", None)
         st.caption("Research only · Fictional records and de-identified photos")
         try:
-            models()
+            with st.spinner("Preparing private analysis…"):
+                models()
         except Exception:
             st.warning(
                 "Analysis is unavailable. You can still access saved visits and backups."
             )
+            if st.button("Retry analysis connection"):
+                st.rerun()
         else:
             st.caption("●  Analysis ready   ·   Private server models")
         with st.expander("First visit? Start here"):
@@ -1244,7 +1247,7 @@ def predict():
         r = {
             **{k: results[sides[0]][k] for k in ("scores", "review", "fundus")},
             "created": records.now(),
-            "version": "5.0",
+            "version": "5.1.1",
             "eyes": results,
             "id": uuid.uuid4().hex[:12],
             "file": " / ".join(x[0] for x in inputs.values()),
@@ -2348,7 +2351,7 @@ def information():
 
 def about():
     title(
-        "RetinaAI 5.0",
+        "RetinaAI 5.1.1",
         "About the project",
         "A non-commercial student research project for exploring diabetic retinopathy grading.",
     )

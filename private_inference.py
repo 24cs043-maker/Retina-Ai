@@ -6,6 +6,11 @@ import numpy as np
 from PIL import Image, ImageOps
 import onnxruntime as ort
 import requests
+import logging
+import time
+from urllib3.exceptions import HTTPError
+
+LOG = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parent
 SIZES = {"grade.onnx": 23179118, "detail.onnx": 275627}
@@ -43,32 +48,48 @@ def install(bundle, folder=CACHE):
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     for name, raw in pair:
         with tempfile.NamedTemporaryFile(dir=folder, delete=False) as f:
-            f.write(raw)
-        os.replace(f.name, folder / name)
+            try:
+                f.write(raw)
+                f.close()
+                os.replace(f.name, folder / name)
+            finally:
+                Path(f.name).unlink(missing_ok=True)
 
 
 def fetch(name, settings):
-    repo = settings.get("repository", "")
-    token = settings.get("token", "")
-    if not token or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
-        raise Unavailable()
+    repo = str(settings.get("repository") or "").strip()
+    token = str(settings.get("token") or "").strip()
+    if name not in SIZES or not token or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
+        raise Unavailable("Check Streamlit models configuration")
     headers = {
         "Authorization": "Bearer " + token,
         "Accept": "application/vnd.github.raw+json",
+        "Accept-Encoding": "identity",
     }
-    try:
-        with requests.get(
-            "https://api.github.com/repos/" + repo + "/contents/" + name,
-            headers=headers,
-            timeout=(5, 45),
-            allow_redirects=False,
-            stream=True,
-        ) as r:
-            if r.status_code != 200:
-                raise Unavailable()
-            return verify(name, r.raw.read(SIZES[name] + 1, decode_content=True))
-    except Exception:
-        raise Unavailable() from None
+    for attempt in range(3):
+        try:
+            with requests.get(
+                "https://api.github.com/repos/" + repo + "/contents/" + name,
+                headers=headers,
+                timeout=(4, 20),
+                allow_redirects=False,
+                stream=True,
+            ) as response:
+                status = response.status_code
+                if status == 200:
+                    raw = response.raw.read(SIZES[name] + 1, decode_content=True)
+                    if len(raw) >= SIZES[name]:
+                        return verify(name, raw)
+                    reason = "Incomplete model download"
+                elif status in (408, 429, 500, 502, 503, 504):
+                    reason = f"Temporary GitHub error {status}"
+                else:
+                    raise Unavailable(f"Private model access failed (HTTP {status})")
+        except (requests.RequestException, HTTPError, OSError):
+            reason = "Model transfer failed"
+        if attempt < 2:
+            time.sleep(0.5 * 2**attempt)
+    raise Unavailable(reason) from None
 
 
 def engine(raw):
@@ -90,7 +111,21 @@ def load(settings, paths=None):
             except (OSError, Unavailable):
                 # A damaged pair cannot be used. Try the next trusted source.
                 continue
-    return tuple(engine(fetch(n, settings)) for n in SIZES)
+    # A host rebuild clears both the Streamlit sessions and the local disk.
+    # Validate the full pair before creating sessions or persisting anything.
+    try:
+        pair = [fetch(n, settings) for n in SIZES]
+    except Unavailable as exc:
+        LOG.warning("RetinaAI recovery: %s", exc)
+        raise
+    sessions = tuple(engine(raw) for raw in pair)
+    if paths is None:
+        try:
+            install(b"".join(pair), CACHE)
+        except OSError:
+            LOG.warning("RetinaAI cache unavailable. Using verified in-memory sessions.")
+    LOG.info("RetinaAI restored both verified sessions from GitHub")
+    return sessions
 
 
 def decode(raw):

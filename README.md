@@ -1,8 +1,14 @@
-# RetinaAI 5.0
+# RetinaAI 5.1.1
 
 [Open the screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Project and benchmarks](https://24cs043-maker.github.io/Retina-Ai/) · [Model evaluation](RELEASE31.md)
 
 This non-commercial research project cannot confirm or rule out disease. Use only authorized de-identified photographs and fictional records. Independent professional review is essential. Do not use for patient care.
+
+## V5.1.1 private model recovery
+
+Configure **Streamlit → App settings → Secrets** once as described under Deployment. Every new host can then load both verified models from private GitHub storage on first use. The loader retries temporary failures and incomplete transfers, verifies both hashes, opens both sessions and saves a private local cache where possible. A damaged cache triggers recovery. No grades or report layout changed.
+
+Reboot the app, confirm **Analysis ready**, then run **Try a demo photo** through report generation. If the cache is gone and recovery fails, check the host logs. HTTP 401, 403 or 404 warrants checking token expiry, Contents read access, repository and file names. Rotate the credential in Secrets before expiry. A checksum failure requires restoring the approved release in private storage. Never disable verification.
 
 ## V5.0 research release
 
