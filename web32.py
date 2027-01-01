@@ -1205,9 +1205,18 @@ def predict():
         else:
             small[side] = ImageOps.contain(im, (820, 820))
             better[side] = ImageOps.autocontrast(small[side], cutoff=1)
-            a, b = st.columns(2)
-            a.image(small[side], caption=side + " · Original", width="stretch")
-            b.image(better[side], caption=side + " · Enhanced preview", width="stretch")
+            # Reserve each photo's real dimensions before its bytes arrive.
+            # Otherwise the Analyze button can move between press and release.
+            preview_key = "photo_preview_" + ("right" if side == "Right" else "left")
+            width, height = small[side].size
+            st.html(
+                f"<style>.st-key-{preview_key} [data-testid=stImage] img "
+                f"{{aspect-ratio:{width}/{height};object-fit:contain}}</style>"
+            )
+            with st.container(key=preview_key):
+                a, b = st.columns(2)
+                a.image(small[side], caption=side + " · Original", width="stretch")
+                b.image(better[side], caption=side + " · Enhanced preview", width="stretch")
         st.caption(
             f"{im.width} × {im.height} px   ·   Green channel contrast {contrast}   ·   Retinal colour coverage {colour}%"
         )
