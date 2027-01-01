@@ -160,7 +160,10 @@ def summary_download(r):
                 "\n".join(
                     [
                         *(
-                            ["DEMO · IDRiD reference " + demos.reference(r)]
+                            [
+                                f"DEMO · {r.get('dataset', 'IDRiD')} reference "
+                                + demos.reference(r)
+                            ]
                             if r["demo"]
                             else []
                         ),
@@ -463,11 +466,11 @@ def extra_questions(flow):
 def demo_note(r):
     mode = "Recorded example" if r.get("recorded") else "Live demo"
     st.info(
-        f"{mode} · {r['alias']} · IDRiD reference grade {demos.reference(r)}. "
+        f"{mode} · {r['alias']} · {r.get('dataset', 'IDRiD')} reference grade {demos.reference(r)}. "
         "The AI scores below are independent of this reference."
     )
     st.caption(
-        demos.CREDIT
+        demos.credit(r)
         + " · Fictional profile and eye label. Selected teaching example, excluded from accuracy metrics."
     )
 
@@ -480,7 +483,7 @@ def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
         st.html(
-            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.2</div>
+            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.2.1</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
         <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>"""
         )
@@ -574,7 +577,7 @@ def dashboard():
             st.caption(info)
     st.subheader("Latest screenings")
     st.caption(
-        "Five labeled IDRiD examples come with this workspace. New demo runs stay in this tab."
+        "Five labeled retinal photos come with this workspace. New demo runs stay in this tab."
     )
     recent = sorted(
         all_rows,
@@ -639,6 +642,15 @@ def scores(r):
         )
         with col.container(border=True):
             st.write("**" + side + " eye**  ·  " + result)
+            if r.get("demo"):
+                st.caption(
+                    f"Consensus · {NAMES[score_index(v['scores'])]} {max(v['scores']):.1%}  |  "
+                    f"Mild review · {NAMES[score_index(v['review'])]} {max(v['review']):.1%}"
+                )
+                if flags(v):
+                    st.caption(
+                        "Both models must agree, score at least 60% and lead the next grade by at least 15 percentage points."
+                    )
             if flags(v):
                 st.caption(flags(v) + " Review the original with an eye doctor.")
             elif score_index(v["scores"]) == 0:
@@ -853,7 +865,7 @@ def predict():
         + person.get("diabetes", "Unknown")
     )
     if demo:
-        st.caption(demos.CREDIT)
+        st.caption(demos.credit(demos.EXAMPLES[person["grade"]]))
         st.caption(
             "The grade is the dataset reference. The profile and eye label are fictional. Your demo runs appear in History and Analytics."
         )
@@ -1302,7 +1314,7 @@ def predict():
         r = {
             **{k: results[sides[0]][k] for k in ("scores", "review", "fundus")},
             "created": records.now(),
-            "version": "5.2",
+            "version": "5.2.1",
             "eyes": results,
             "id": uuid.uuid4().hex[:12],
             "file": " / ".join(x[0] for x in inputs.values()),
@@ -1313,7 +1325,11 @@ def predict():
             "demo": demo,
         }
         if demo:
-            r.update(alias=person["name"], reference_grade=person["grade"])
+            r.update(
+                alias=person["name"],
+                reference_grade=person["grade"],
+                dataset=entry.get("dataset", "IDRiD"),
+            )
         if exam.get("retake_of"):
             r["retake_of"] = exam["retake_of"]
         elif S.get("followup42"):
@@ -1424,7 +1440,7 @@ def result_panel(exam, sides, demo):
     S.last_eye42 = side
     if demo:
         try:
-            im = demos.photo(r["patient"])
+            im = demos.record_photo(r)
         except (ai.Unavailable, ValueError):
             st.warning(
                 "The original demo photo is unavailable. The saved report is still accessible."
@@ -2357,7 +2373,7 @@ def analytics():
             )
             st.subheader("Demo readings")
             st.caption(
-                "Reference grades from IDRiD · Repeat runs count as additional visits"
+                "Reference grades from IDRiD and DDR · Repeat runs count as additional visits"
             )
             counts = [
                 sum(r["reference_grade"] == i for r in demo_rows) for i in range(5)
@@ -2577,7 +2593,7 @@ def information():
 
 def about():
     title(
-        "RetinaAI 5.2",
+        "RetinaAI 5.2.1",
         "About the project",
         "A non-commercial student research project for exploring diabetic retinopathy grading.",
     )
@@ -2589,8 +2605,9 @@ def about():
         "Use only permitted, de-identified images and fictional records. Uploads go to the Streamlit server. Public records stay in session memory. Staff records can persist in configured encrypted storage. Save an encrypted backup before reloading or leaving. PDF, CSV and ZIP exports are unencrypted."
     )
     st.markdown(demos.CREDIT)
+    st.markdown(demos.DDR_CREDIT)
     st.write(
-        "Five selected IDRiD training images illustrate reference grades 0–4. Names, ages, history and eye labels are fictional. The photo guide uses a CC0 image by Mikael Häggström from scikit-image. The background is an illustration."
+        "Five selected IDRiD and DDR photographs illustrate reference grades 0–4. Names, ages, history and eye labels are fictional. The photo guide uses a CC0 image by Mikael Häggström from scikit-image. The background is an illustration."
     )
     st.markdown(
         f"[Documentation]({REPO}#readme) · [Source code]({REPO}) · [Project issues]({REPO}/issues) · [Data credits]({REPO}/blob/main/gpu/CREDITS.md)"

@@ -1,24 +1,26 @@
-# RetinaAI 5.2
+# RetinaAI 5.2.1
 
 [Open the screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Project and benchmarks](https://24cs043-maker.github.io/Retina-Ai/) · [Model evaluation](RELEASE31.md)
 
 This non-commercial research project cannot confirm or rule out disease. Use only authorized de-identified photographs and fictional records. Independent professional review is essential. Do not use for patient care.
 
-## V5.2 demonstration visits
+## V5.2.1 demonstration visits
 
 Home and Screening offer five fictional profiles. Choose a profile, check the example answers, then choose **Continue to images → Analyze image**. To review previously recorded readings, open History or Analytics and choose **Demo only**. **My records** hides demos. The last 20 demo runs stay within the current tab, outside staff records, encrypted backups and benchmark calculations. Download the individual PDFs or export a demo profile from Patients.
 
-The source photos come from the public [IDRiD dataset](https://doi.org/10.21227/H25W98) by Prasanna Porwal, Samiksha Pachade and Manesh Kokare, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reports resize and enhance the images for display. All profile details, eye labels and visit dates are illustrative. The image labels are separate from the scores and do not enter the prediction function.
+Four photos come from the public [IDRiD dataset](https://doi.org/10.21227/H25W98) by Prasanna Porwal, Samiksha Pachade and Manesh Kokare, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reports resize and enhance the images for display. All profile details, eye labels and visit dates are illustrative. The image labels are separate from the scores and do not enter the prediction function.
 
-| Profile | IDRiD training image | Reference grade |
+| Profile | Teaching photo | Reference grade |
 |---|---|---|
 | Asha | IDRiD_238 | 0 · No DR |
 | Kiran | IDRiD_256 | 1 · Mild |
 | Meera | IDRiD_003 | 2 · Moderate |
-| Ravi | IDRiD_327 | 3 · Severe |
+| Ravi | DDR test 007-6276-300 | 3 · Severe |
 | Tara | IDRiD_007 | 4 · Proliferative |
 
-These examples were selected from previously studied training data, favoring stronger model agreement with the labels. They do not establish accuracy. Recorded scores in `demo_readings.json` are reproducible with the 3.1 portable model on the unmodified JPEGs. Both mild and severe examples trigger uncertainty checks. The server reads only pinned, size- and SHA-256-checked JPEG ranges from a public archive. It can also read these exact files from a private `demo-photos/` folder alongside the app or in the model cache. With no photo access, recorded scores remain visible and new image analysis stops.
+Ravi’s severe case comes from [OIA-DDR](https://github.com/nkicsl/DDR-dataset) by Tao Li, Yingqi Gao, Kai Wang, Song Guo, Hanruo Liu and Hong Kang. See [Diagnostic Assessment of Deep Learning Algorithms for Diabetic Retinopathy Screening](https://doi.org/10.1016/j.ins.2019.06.011), Information Sciences 501 (2019), pp. 511–522. The photograph and its adapted views are under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Use them only for noncommercial purposes.
+
+These are selected teaching cases. The four IDRiD images come from the training split. The DDR case was selected after examining predictions on the published test split. Keep all five out of independent evaluation. Kiran's mild example demonstrates model disagreement. A clear grade requires agreement, a score of at least 60% from each classifier and a lead of at least 15 percentage points over each runner-up. The same rules apply to uploads. Scores in `demo_readings.json` come from the 3.1 portable model on unmodified JPEGs. The server verifies the length and SHA-256 of each pinned photo from the IDRiD archive or [DDR mirror](https://huggingface.co/datasets/ctmedtech/DDR-dataset). It can also read these exact files from a private `demo-photos/` folder alongside the app or in the model cache. With no photo access, recorded scores remain visible and new image analysis stops.
 
 The sticky menu preserves the Streamlit session. Phone layouts put the seven page links in two rows. The GitHub Pages landing page also keeps its links visible.
 

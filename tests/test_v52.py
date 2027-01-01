@@ -36,6 +36,59 @@ class Examples(unittest.TestCase):
         self.assertTrue(all(i["Demo"] == "True" for i in exported))
         self.assertEqual(len(state["db"]["rows"]), 1)
 
+    def test_demo_grades_keep_the_screening_rules(self):
+        for i, r in enumerate(demos.examples()):
+            if i == 1:
+                self.assertTrue(pdf.flags(r))
+            else:
+                self.assertFalse(pdf.flags(r))
+                self.assertEqual(pdf.top(r["scores"]), i)
+                self.assertEqual(pdf.top(r["review"]), i)
+        old_severe = dict(
+            scores=[0.01, 0.01, 0.105, 0.53, 0.345],
+            review=[0.01, 0.01, 0.071, 0.727, 0.182],
+        )
+        self.assertTrue(pdf.flags(old_severe))
+
+    def test_no_photo_substitution_after_demo_change(self):
+        old = demos.examples()[3]
+        old.update(id="oldvisit", file="IDRiD_327.jpg", dataset="IDRiD")
+        state = {"db": {"rows": []}, "demo_examples52": [old], "demo_runs52": [old]}
+        self.assertEqual(len(demos.rows(state)), 6)
+        self.assertEqual(demos.rows(state)[0]["id"], "oldvisit")
+        with self.assertRaises(ai.Unavailable):
+            demos.record_photo(old)
+
+    def test_direct_download_bounded_and_checked(self):
+        import hashlib
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        demos.photo_bytes.cache_clear()
+        self.addCleanup(demos.photo_bytes.cache_clear)
+        raw = b"sample"
+        item = dict(
+            demos.EXAMPLES[3], size=len(raw), sha=hashlib.sha256(raw).hexdigest()
+        )
+        with (
+            TemporaryDirectory() as tmp,
+            patch.object(ai, "ROOT", Path(tmp)),
+            patch.object(ai, "CACHE", Path(tmp)),
+            patch.object(demos, "EXAMPLES", [None] * 3 + [item]),
+            patch.object(demos.requests, "get") as get,
+        ):
+            response = get.return_value.__enter__.return_value
+            response.status_code = 200
+            response.raw.read.return_value = b"broken"
+            with self.assertRaises(ai.Unavailable):
+                demos.photo_bytes("DEMO-3")
+            response.raw.read.return_value = raw
+            self.assertEqual(demos.photo_bytes("DEMO-3"), raw)
+            self.assertEqual(
+                get.call_args.args[0], demos.DDR_ROOT + "test/" + item["name"] + ".jpg"
+            )
+            response.raw.read.assert_called_with(len(raw) + 1)
+
     def test_no_cross_session_writes_and_bounded_runs(self):
         a, b = ({}, {})
         for state in (a, b):
@@ -100,7 +153,8 @@ class Examples(unittest.TestCase):
                     doc = PdfReader(io.BytesIO(base64.b64decode(record["pdf"])))
                     self.assertEqual(len(doc.pages), 7)
                     self.assertIn(
-                        "IDRiD reference " + str(i), doc.pages[0].extract_text()
+                        r["dataset"] + " reference " + str(i),
+                        doc.pages[0].extract_text(),
                     )
                 click("Open this visit in History")
                 self.assertTrue(

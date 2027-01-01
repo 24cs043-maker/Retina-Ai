@@ -266,7 +266,8 @@ def report(
     if r.get("demo") and "reference_grade" in r:
         i = r["reference_grade"]
         kind = "RECORDED" if r.get("recorded") else "LIVE"
-        label = f"DEMO  /  {kind}  /  IDRiD reference {i} - {NAMES[i]}"
+        source = "DDR" if r.get("dataset") == "DDR" else "IDRiD"
+        label = f"DEMO  /  {kind}  /  {source} reference {i} - {NAMES[i]}"
     buf = BytesIO()
     c = Canvas(buf, pagesize=A4, pageCompression=1)
     c.setTitle("RetinaAI Screening Report - " + number)
@@ -315,12 +316,16 @@ def report(
             text(
                 40,
                 21,
-                "IDRiD - P. Porwal, S. Pachade & M. Kokare - doi.org/10.21227/H25W98 - CC BY 4.0 - resized views - fictional profile and eye label",
+                "OIA-DDR - T. Li et al., Information Sciences (2019) - doi.org/10.1016/j.ins.2019.06.011 - CC BY-NC-SA 4.0 - adapted views, fictional profile"
+                if source == "DDR"
+                else "IDRiD - P. Porwal, S. Pachade & M. Kokare - doi.org/10.21227/H25W98 - CC BY 4.0 - resized views - fictional profile and eye label",
                 7,
                 gray,
             )
             c.linkURL(
-                "https://creativecommons.org/licenses/by/4.0/",
+                "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+                if source == "DDR"
+                else "https://creativecommons.org/licenses/by/4.0/",
                 (40, 16, 550, 29),
                 relative=0,
             )

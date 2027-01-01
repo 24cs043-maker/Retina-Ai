@@ -1,4 +1,4 @@
-"""Five fictional profiles with public IDRiD training examples. No patient store access."""
+"""Five fictional profiles with selected public fundus photographs. No patient store access."""
 
 import base64
 import hashlib
@@ -16,6 +16,16 @@ import screening_pdf as pdf
 ARCHIVE = (
     "https://huggingface.co/datasets/MahsaTorki/IDRiD_Dataset/resolve/"
     "7c955d60f474265ecd3730df309826089c4444f2/B.Disease_Grading.zip"
+)
+DDR_ROOT = (
+    "https://huggingface.co/datasets/ctmedtech/DDR-dataset/resolve/"
+    "50541319cfcdc963e3edc8b15508bc822d6b3ab5/DR_grading/"
+)
+DDR_CREDIT = (
+    "[OIA-DDR](https://github.com/nkicsl/DDR-dataset) · "
+    "[T. Li et al., Information Sciences (2019)](https://doi.org/10.1016/j.ins.2019.06.011) · "
+    "[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) · "
+    "Noncommercial teaching use. Resized and enhanced views share the same license."
 )
 CREDIT = (
     "IDRiD · P. Porwal, S. Pachade and M. Kokare · "
@@ -53,6 +63,10 @@ def label(pid):
     return f"Demo · {p['name']} · {i} · {ai.NAMES[i]}"
 
 
+def credit(entry):
+    return DDR_CREDIT if entry.get("dataset") == "DDR" else CREDIT
+
+
 def reference(r):
     if r.get("demo") and "reference_grade" in r:
         i = r["reference_grade"]
@@ -73,8 +87,9 @@ def examples():
             alias=p["name"],
             demo=True,
             reference_grade=i,
+            dataset=entry.get("dataset", "IDRiD"),
             recorded=True,
-            date="2026-12-31",
+            date="2027-01-01",
             file=v["file"],
             eye=p["side"],
             eyes={p["side"]: v},
@@ -86,7 +101,7 @@ def examples():
             scores=v["scores"],
             review=v["review"],
             fundus=v["fundus"],
-            version="5.2",
+            version="5.2.1",
         )
         r["priority"] = pdf.guidance(r)[0]
         rows.append(r)
@@ -110,25 +125,36 @@ def photo_bytes(pid):
                 return raw
         except OSError:
             continue
-    # ZIP_STORED members at a fixed revision. A proxy ignoring Range must never
-    # trigger a 200 MB download or substitute a different teaching photograph.
-    headers = {
-        "Range": f"bytes={item['start']}-{item['stop']}",
-        "Accept-Encoding": "identity",
-    }
+    # Only source-controlled paths are used. Read exactly one bounded public photo.
+    headers = {"Accept-Encoding": "identity"}
+    if item.get("dataset") == "DDR":
+        url = DDR_ROOT + item["partition"] + "/" + filename
+        status = 200
+    else:
+        # These IDRiD members are stored without compression. Reject a whole archive.
+        url = ARCHIVE
+        headers["Range"] = f"bytes={item['start']}-{item['stop']}"
+        status = 206
     try:
-        with requests.get(ARCHIVE, headers=headers, stream=True, timeout=(4, 12)) as r:
-            if r.status_code == 206:
+        with requests.get(url, headers=headers, stream=True, timeout=(5, 18)) as r:
+            if r.status_code == status:
                 raw = r.raw.read(item["size"] + 1)
                 if verified(raw, item):
                     return raw
     except (requests.RequestException, OSError, HTTPError):
         pass
-    raise ai.Unavailable("The verified IDRiD demonstration photo is unavailable.")
+    raise ai.Unavailable("The verified demonstration photo is unavailable.")
 
 
 def photo(pid):
     return ai.decode(photo_bytes(pid))
+
+
+def record_photo(r):
+    item = EXAMPLES[PROFILES[r["patient"]]["grade"]]
+    if r.get("file") != item["name"] + ".jpg":
+        raise ai.Unavailable("The demo photograph has changed.")
+    return photo(r["patient"])
 
 
 def ensure_report(r):
@@ -136,7 +162,7 @@ def ensure_report(r):
         if not r.get("recorded") or not r.get("demo"):
             raise ValueError("Missing screening report")
         p = PROFILES[r["patient"]]
-        im = ImageOps.contain(photo(r["patient"]), (820, 820))
+        im = ImageOps.contain(record_photo(r), (820, 820))
         data = pdf.report(r, im, ImageOps.autocontrast(im, cutoff=1), p)
         r["pdf"] = base64.b64encode(data).decode()
     return r
@@ -149,7 +175,9 @@ def save(state, row):
 
 
 def rows(state, scope="All"):
-    if "demo_examples52" not in state:
+    if [r["id"] for r in state.get("demo_examples52", [])] != [
+        e["sha"][:12] for e in EXAMPLES
+    ]:
         state["demo_examples52"] = examples()
     own = state["db"]["rows"]
     demo = state.get("demo_runs52", []) + state["demo_examples52"]
