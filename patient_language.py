@@ -205,6 +205,13 @@ def next_step(locale, priority):
 
 # Patient-facing reading aid. Keep the English original for review.
 COPY = {
+    "possible_mild": (
+        "Possible mild DR · Low confidence",
+        "ಸೌಮ್ಯ DR ಸಾಧ್ಯತೆ · ಕಡಿಮೆ ವಿಶ್ವಾಸ",
+        "हल्के DR की संभावना · कम भरोसा",
+        "తేలికపాటి DR ఉండవచ్చు · తక్కువ నమ్మకం",
+        "லேசான DR இருக்கலாம் · குறைந்த நம்பிக்கை",
+    ),
     "date": (
         "Screening date",
         "ತಪಾಸಣೆ ದಿನಾಂಕ",

@@ -113,7 +113,7 @@ def summary_download(r):
     locale = S.get("locale33", "English")
     person = {"name": r.get("alias", "Study participant")}
     try:
-        memo = (r["id"], locale, records.digest(r))
+        memo = (r["id"], locale, records.digest(r), "5.2.3")
         if S.get("summary_key37") != memo:
             S.summary_pdf37 = records.report(r, {}, {}, person, summary_language=locale)
             S.summary_key37 = memo
@@ -130,13 +130,7 @@ def summary_download(r):
             st.write(
                 labels[2 if side == "Right" else 3]
                 + " · "
-                + (
-                    labels[12]
-                    if flags(v)
-                    else labels[5]
-                    + " · "
-                    + language.grade(locale, score_index(v["scores"]))
-                )
+                + pdf.patient_estimate(v, locale)
             )
         if r["eye"] in ("Right", "Left"):
             st.write(labels[3 if r["eye"] == "Right" else 2] + " · " + labels[13])
@@ -173,11 +167,7 @@ def summary_download(r):
                         *[
                             labels[2 if k == "Right" else 3]
                             + " · "
-                            + (
-                                labels[12]
-                                if flags(v)
-                                else language.grade(locale, score_index(v["scores"]))
-                            )
+                            + pdf.patient_estimate(v, locale)
                             for k, v in views(r).items()
                         ],
                         language.next_step(locale, guidance(r)[0]),
@@ -378,7 +368,7 @@ def visit_compare(rows):
                         "Report": r["id"],
                         "Consensus": NAMES[score_index(v["scores"])],
                         "Mild review": NAMES[score_index(v["review"])],
-                        "Status": "Inconclusive" if flags(v) else "Review required",
+                        "Status": pdf.estimate(v) if flags(v) else "Review required",
                     }
                 )
         if timeline:
@@ -412,9 +402,7 @@ def visit_compare(rows):
                     v = views(options[pick])[eye]
                     if v.get("preview"):
                         st.image(base64.b64decode(v["preview"]), width="stretch")
-                    st.write(
-                        "Inconclusive" if flags(v) else NAMES[score_index(v["scores"])]
-                    )
+                    st.write(pdf.estimate(v))
 
 
 def extra_questions(flow):
@@ -483,7 +471,7 @@ def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
         st.html(
-            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.2.2</div>
+            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.2.3</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
         <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>"""
         )
@@ -596,9 +584,7 @@ def summary(rows):
             if r.get("demo")
             else S.db["patients"].get(r["patient"], {}).get("name", ""),
             "Reference grade": demos.reference(r) or "—",
-            "AI result": "Inconclusive"
-            if flags(v)
-            else NAMES[score_index(v["scores"])],
+            "AI result": pdf.estimate(v),
             "Date": r["date"],
             "Patient": r["patient"] or "Anonymous",
             "Image": v["file"],
@@ -636,23 +622,32 @@ def scores(r):
     columns = st.columns(len(views(r)))
     for col, (side, v) in zip(columns, views(r).items()):
         result = (
-            "Inconclusive · a clinician needs to check this image"
+            pdf.estimate(v)
+            if pdf.possible_mild(v)
+            else "Inconclusive · a clinician needs to check this image"
             if flags(v)
             else "Model estimate · " + NAMES[score_index(v["scores"])]
         )
         with col.container(border=True):
-            st.write("**" + side + " eye**  ·  " + result)
+            if pdf.possible_mild(v):
+                st.warning(
+                    f"**{side} eye · {result}**\n\nAsk an eye doctor to review this result promptly. This estimate needs confirmation."
+                )
+            else:
+                st.write("**" + side + " eye**  ·  " + result)
             if r.get("demo"):
                 st.write(pdf.agreement(v))
                 st.caption(
                     f"Consensus · {NAMES[score_index(v['scores'])]} {max(v['scores']):.1%}  |  "
                     f"Mild review · {NAMES[score_index(v['review'])]} {max(v['review']):.1%}"
                 )
-                if flags(v):
+                if flags(v) and not pdf.possible_mild(v):
                     st.caption(
                         "Both models must agree, score at least 60% and lead the next grade by at least 15 percentage points."
                     )
-            if flags(v):
+            if pdf.possible_mild(v):
+                st.caption(flags(v))
+            elif flags(v):
                 st.caption(flags(v) + " Review the original with an eye doctor.")
             elif score_index(v["scores"]) == 0:
                 st.caption(
@@ -739,7 +734,7 @@ def score_details(r):
     for side, v in views(r).items():
         st.subheader(side + " eye", anchor=False)
         if flags(v):
-            st.warning("Inconclusive · " + flags(v))
+            st.warning(pdf.estimate(v) + " · " + flags(v))
         a, b = st.columns(2)
         for col, k, name in [(a, "scores", "Consensus"), (b, "review", "Mild review")]:
             with col.container(border=True):
@@ -1323,7 +1318,7 @@ def predict():
         r = {
             **{k: results[sides[0]][k] for k in ("scores", "review", "fundus")},
             "created": records.now(),
-            "version": "5.2.2",
+            "version": "5.2.3",
             "eyes": results,
             "id": uuid.uuid4().hex[:12],
             "file": " / ".join(x[0] for x in inputs.values()),
@@ -2141,7 +2136,7 @@ def history():
     side = d.selectbox("Eye", ["Either", "Right", "Left"], key="filterside" + suffix)
     status = e.selectbox(
         "Model status",
-        ["All results", "Inconclusive", "Models agree, clear lead"],
+        ["All results", "Low confidence", "Inconclusive", "Models agree, clear lead"],
         key="filterstatus" + suffix,
     )
     if st.button("Clear filters", type="tertiary"):
@@ -2410,9 +2405,7 @@ def analytics():
                     {
                         "Patient": r["alias"],
                         "Reference grade": demos.reference(r),
-                        "AI result": "Inconclusive"
-                        if flags(r)
-                        else NAMES[score_index(r["scores"])],
+                        "AI result": pdf.estimate(r),
                         "Consensus": NAMES[score_index(r["scores"])],
                         "Mild review": NAMES[score_index(r["review"])],
                         "Source": "Recorded" if r.get("recorded") else "Live run",
@@ -2426,7 +2419,7 @@ def analytics():
             st.subheader("AI grade distribution")
             all_eyes = [v for row in rows for v in views(row).values()]
             st.caption(
-                f"{sum(bool(flags(v)) for v in all_eyes)} of {len(all_eyes)} eyes inconclusive. Grade bars count only eyes with a clear model lead. Retakes count as separate visits."
+                f"{sum(bool(flags(v)) for v in all_eyes)} of {len(all_eyes)} eyes flagged for low confidence or inconclusive results. Grade bars count only eyes with a clear model lead. Retakes count as separate visits."
             )
             all_eyes = [v for v in all_eyes if not flags(v)]
             st.bar_chart(
@@ -2607,7 +2600,7 @@ def information():
 
 def about():
     title(
-        "RetinaAI 5.2.2",
+        "RetinaAI 5.2.3",
         "About the project",
         "A non-commercial student research project for exploring diabetic retinopathy grading.",
     )

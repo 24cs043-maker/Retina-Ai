@@ -38,6 +38,65 @@ class Examples(unittest.TestCase):
         self.assertTrue(all(i["Demo"] == "True" for i in exported))
         self.assertEqual(len(state["db"]["rows"]), 1)
 
+    def test_tentative_mild_requires_agreement_and_clear_leads(self):
+        mild = [0.2, 0.5, 0.2, 0.05, 0.05]
+        clear = [0.1, 0.6, 0.2, 0.05, 0.05]
+        narrow = [0.37, 0.41, 0.2, 0.01, 0.01]
+        normal = [0.75, 0.2, 0.03, 0.01, 0.01]
+        for a, b in [(mild, clear), (clear, mild), (mild, mild)]:
+            v = dict(scores=a, review=b)
+            self.assertTrue(pdf.flags(v))
+            self.assertTrue(pdf.possible_mild(v))
+            self.assertEqual(pdf.estimate(v), "Possible mild DR · Low confidence")
+        for a, b in [
+            (narrow, clear),
+            (mild, normal),
+            (normal, mild),
+            (normal, normal),
+            (clear, clear),
+        ]:
+            v = dict(scores=a, review=b)
+            self.assertFalse(pdf.possible_mild(v))
+            self.assertEqual(
+                pdf.estimate(v),
+                "Inconclusive" if pdf.flags(v) else ai.NAMES[pdf.top(a)],
+            )
+
+    def test_tentative_mild_priority_and_history(self):
+        r = demos.examples()[1]
+        self.assertEqual(
+            pdf.guidance(r)[:2], ("Prompt professional review", "Ophthalmologist")
+        )
+        self.assertEqual(len(list(records.filtered([r], status="Low confidence"))), 1)
+        for status in ["Models agree, clear lead", "Inconclusive"]:
+            self.assertFalse(list(records.filtered([r], status=status)))
+        csvrow = next(
+            csv.DictReader(io.StringIO(records.history_csv([r]).decode("utf-8-sig")))
+        )
+        self.assertEqual(csvrow["Result"], pdf.estimate(r))
+        self.assertIn("46.2%", csvrow["Review reason"])
+        r["eyes"]["Left"] = dict(scores=[0, 0, 0, 1, 0], review=[0, 0, 0, 1, 0])
+        self.assertEqual(pdf.guidance(r)[0], "Prompt specialist review")
+        r["details"]["Sudden vision changes"] = "Yes"
+        self.assertEqual(pdf.guidance(r)[0], "Immediate")
+
+    def test_low_confidence_patient_summaries(self):
+        r = demos.examples()[1]
+        for locale in pdf.language.LANG:
+            phrase = pdf.patient_estimate(r, locale)
+            self.assertIn("DR", phrase)
+            self.assertLess(pdf.language.width(phrase, 12), 345)
+            doc = PdfReader(
+                io.BytesIO(
+                    pdf.report(
+                        r, {}, {}, demos.PROFILES[r["patient"]], summary_language=locale
+                    )
+                )
+            )
+            self.assertEqual(len(doc.pages), 1)
+            if locale == "English":
+                self.assertIn("Possible mild DR", doc.pages[0].extract_text())
+
     def test_demo_grades_keep_the_screening_rules(self):
         for i, r in enumerate(demos.examples()):
             self.assertEqual(pdf.top(r["scores"]), i)
@@ -209,12 +268,23 @@ class Examples(unittest.TestCase):
                         & {"overlay", "explanation", "preview"}
                     )
                     self.assertFalse(t.get("imgs"))
+                    self.assertTrue(
+                        any(
+                            "Possible mild DR" in x.value
+                            and "Low confidence" in x.value
+                            and "eye doctor" in x.value
+                            for x in t.warning
+                        )
+                    )
                 for record in (demos.ensure_report(r), row):
                     doc = PdfReader(io.BytesIO(base64.b64decode(record["pdf"])))
                     self.assertEqual(len(doc.pages), 7)
                     if i == 1:
                         self.assertFalse(any(page.images for page in doc.pages))
-                        self.assertIn("Inconclusive", doc.pages[0].extract_text())
+                        self.assertIn("Possible mild DR", doc.pages[0].extract_text())
+                        self.assertIn("Low confidence", doc.pages[0].extract_text())
+                        self.assertIn("Ophthalmologist", doc.pages[0].extract_text())
+                        self.assertNotIn("Inconclusive", doc.pages[0].extract_text())
                         self.assertIn(
                             "Both models rank Mild DR first.",
                             doc.pages[2].extract_text(),

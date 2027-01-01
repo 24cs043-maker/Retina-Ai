@@ -4,7 +4,14 @@ import base64, csv, json, io, os, zipfile
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from private_inference import NAMES
-from screening_pdf import report as report, views, flags, guidance
+from screening_pdf import (
+    report as report,
+    views,
+    flags,
+    guidance,
+    estimate,
+    possible_mild,
+)
 import re, hashlib, unicodedata
 from datetime import datetime, timezone
 
@@ -87,7 +94,9 @@ def filtered(
                 continue
             if label not in ("All grades", NAMES[score_index(v["scores"])]):
                 continue
-            if status == "Inconclusive" and not flags(v):
+            if status == "Low confidence" and not possible_mild(v):
+                continue
+            if status == "Inconclusive" and (not flags(v) or possible_mild(v)):
                 continue
             if status == "Models agree, clear lead" and flags(v):
                 continue
@@ -126,7 +135,7 @@ def history_csv(rows):
                     NAMES[score_index(r["scores"])],
                     NAMES[score_index(r["review"])],
                     r["demo"],
-                    "Inconclusive" if flags(v) else NAMES[score_index(v["scores"])],
+                    estimate(v),
                     flags(v),
                     record.get("priority") or guidance(record)[0],
                     *r["scores"],

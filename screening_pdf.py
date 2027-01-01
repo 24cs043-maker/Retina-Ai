@@ -58,6 +58,29 @@ def flags(result):
     return " ".join(reasons)
 
 
+def possible_mild(v):
+    """Display only. Never substitute this for flags in triage or evaluation."""
+    heads = (v["scores"], v["review"])
+    return all(top(x) == 1 and x[1] - sorted(x)[-2] >= MIN_LEAD for x in heads) and any(
+        x[1] < MIN_SCORE for x in heads
+    )
+
+
+def estimate(v):
+    if possible_mild(v):
+        return language.local("English", "possible_mild")
+    return "Inconclusive" if flags(v) else NAMES[top(v["scores"])]
+
+
+def patient_estimate(v, locale):
+    if possible_mild(v):
+        return language.local(locale, "possible_mild")
+    labels = language.LANG[locale]
+    if flags(v):
+        return labels[12]
+    return labels[5] + " · " + language.grade(locale, top(v["scores"]))
+
+
 def guidance(r):
     d = r.get("details", {})
     values = list(views(r).values())
@@ -94,7 +117,13 @@ def guidance(r):
         )
     )
     reason = f"At least one model ranked {NAMES[highest]} highest for {where}."
-    if uncertain:
+    if (
+        uncertain
+        and all(not flags(v) or possible_mild(v) for v in values)
+        and highest == 1
+    ):
+        reason = "Both models suggest mild DR, but confidence is low. An eye doctor needs to check the finding."
+    elif uncertain:
         reason += " The screening is inconclusive and needs professional review."
     if highest >= 2:
         return (
@@ -473,11 +502,7 @@ def report(
             text(
                 205,
                 y,
-                labels[12]
-                if flags(v)
-                else labels[5]
-                + " - "
-                + language.grade(summary_language, top(v["scores"])),
+                patient_estimate(v, summary_language),
                 12,
             )
         if len(by_eye) == 1 and r["eye"] in ("Right", "Left"):
@@ -524,7 +549,9 @@ def report(
     y = section(y - 35, "Key result summary")
     for side, v in by_eye.items():
         conclusion = (
-            "Inconclusive - review required"
+            estimate(v)
+            if possible_mild(v)
+            else "Inconclusive - review required"
             if flags(v)
             else "Top model grade: " + NAMES[top(v["scores"])]
         )
@@ -594,7 +621,11 @@ def report(
             y = section(y - 34, "Screening status")
             y = body(
                 y - 7,
-                "Inconclusive. " + flags(v)
+                "Low confidence. "
+                + flags(v)
+                + " An eye doctor should review the result."
+                if possible_mild(v)
+                else "Inconclusive. " + flags(v)
                 if flags(v)
                 else "Model estimate requires clinician review.",
                 size=11,
@@ -705,7 +736,19 @@ def report(
     y = 673
     for side, v in by_eye.items():
         text(41, y, side + " eye", 14, teal, True)
-        text(167, y, ("Inconclusive" if flags(v) else "Review pending"), 10, gray)
+        text(
+            167,
+            y,
+            (
+                "Low confidence"
+                if possible_mild(v)
+                else "Inconclusive"
+                if flags(v)
+                else "Review pending"
+            ),
+            10,
+            gray,
+        )
         box(40, y - 46, 515, 30, ink, 4)
         for x, col in [(50, "DR grade"), (253, "Consensus"), (428, "Mild review")]:
             text(x, y - 35, col, 10, "#FFFFFF", True)
@@ -723,7 +766,7 @@ def report(
         y -= 250
     body(
         y - 4,
-        "Model version 3.1 portable   /   RetinaAI web 5.2.2. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
+        "Model version 3.1 portable   /   RetinaAI web 5.2.3. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
         size=10,
     )
     page(5, "Result interpretation")
@@ -741,7 +784,9 @@ def report(
                     ),
                     (
                         "Severity interpretation",
-                        "Inconclusive. Review the original image."
+                        "Possible mild DR. Confidence is low. An ophthalmologist should review the original image."
+                        if possible_mild(v)
+                        else "Inconclusive. Review the original image."
                         if flags(v)
                         else NAMES[top(v["scores"])]
                         + " ranked highest. Severity has not been confirmed by a clinician.",
@@ -788,7 +833,9 @@ def report(
             + "."
         )
         if flags(v):
-            result += " Inconclusive. " + flags(v)
+            result += (
+                " Low confidence. " if possible_mild(v) else " Inconclusive. "
+            ) + flags(v)
         rows.append((side + " eye", result))
     rows.extend(
         [

@@ -155,7 +155,7 @@ def examples():
             scores=v["scores"],
             review=v["review"],
             fundus=v["fundus"],
-            version="5.2.2",
+            version="5.2.3",
         )
         r["priority"] = pdf.guidance(r)[0]
         rows.append(r)
@@ -244,8 +244,8 @@ def save(state, row):
 
 
 def rows(state, scope="All"):
-    if [r["id"] for r in state.get("demo_examples52", [])] != [
-        e["sha"][:12] for e in EXAMPLES
+    if [(r["id"], r.get("version")) for r in state.get("demo_examples52", [])] != [
+        (e["sha"][:12], "5.2.3") for e in EXAMPLES
     ]:
         state["demo_examples52"] = examples()
     own = state["db"]["rows"]

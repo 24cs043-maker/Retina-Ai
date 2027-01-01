@@ -10,7 +10,7 @@ import streamlit as st
 import cloud_records as records
 import casework
 import patient_language as language
-from screening_pdf import views, flags, top
+from screening_pdf import views, estimate
 from private_inference import NAMES
 
 S = st.session_state
@@ -203,16 +203,12 @@ def report_tools(r):
         for eye, v in views(r).items():
             prev = next((row for row in prior if eye in views(row)), None)
             if prev:
-
-                def value(i):
-                    return "Inconclusive" if flags(i) else NAMES[top(i["scores"])]
-
                 pairs.append(
                     {
                         "Eye": eye,
                         "Earlier date": prev["date"],
-                        "Earlier estimate": value(views(prev)[eye]),
-                        "This estimate": value(v),
+                        "Earlier estimate": estimate(views(prev)[eye]),
+                        "This estimate": estimate(v),
                     }
                 )
         if pairs:
