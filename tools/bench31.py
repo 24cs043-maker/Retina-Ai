@@ -31,6 +31,17 @@ def build():
         "mild31": "Mild review · portable",
     }
 
+    # Additional classifiers in the full CSV, outside the shortlist.
+    csv_names = {
+        **names,
+        "fusion24": "Fusion",
+        "mild25": "Mild specialist",
+        "ordinal27": "Ordinal",
+        "2.2 Spatial": "Spatial",
+        "2.2 Multi": "Spatial Multi",
+        "2.3 Pilot": "DDR pilot",
+    }
+
     def group(k):
         return (
             {**b["all"], **cross["external"]["all"]}
@@ -54,7 +65,7 @@ def build():
         writer.writerow(["cohort", "mode", *fields])
         for site, title in sites.items():
             for k, v in group(site).items():
-                writer.writerow([title, names.get(k, k), *[v[i] for i in fields]])
+                writer.writerow([title, csv_names.get(k, k), *[v[i] for i in fields]])
     rows = []
     for k, title in names.items():
         r = group("all")[k]

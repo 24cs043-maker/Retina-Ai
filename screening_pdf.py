@@ -329,7 +329,13 @@ def report(
         )
         label = f"DEMO  /  {kind}  /  {source} reference {i} - {NAMES[i]}"
     buf = BytesIO()
-    c = Canvas(buf, pagesize=A4, pageCompression=1)
+    # Built-in examples retain their ID across sessions. Their exact PDF must
+    # also be reproducible for History > Verify report. Live visits keep the
+    # actual generation timestamp and their originally saved report bytes.
+    recorded = bool(r.get("demo") and r.get("recorded"))
+    c = Canvas(buf, pagesize=A4, pageCompression=1, invariant=1 if recorded else None)
+    if recorded:
+        c.setDateFormatter(lambda *_: "D:" + r["date"].replace("-", ""))
     c.setTitle("RetinaAI V1.0 Screening Report - " + number)
     c.setAuthor("RetinaAI")
     ink = "#102F42"

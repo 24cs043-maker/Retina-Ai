@@ -201,6 +201,19 @@ class Examples(unittest.TestCase):
             self.assertTrue(demos._aptos_source(item).endswith("/" + path))
             self.assertEqual(get.call_count, 6)
 
+    def test_recorded_report_matches_across_sessions(self):
+        first = demos.ensure_report(demos.examples()[1])
+        reopened = demos.ensure_report(demos.examples()[1])
+        self.assertEqual(first["id"], reopened["id"])
+        self.assertEqual(records.digest(first), records.digest(reopened))
+
+    def test_public_download_names(self):
+        with (ai.ROOT / "docs/scores.csv").open(encoding="utf-8-sig") as stream:
+            names = {row["mode"] for row in csv.DictReader(stream)}
+        self.assertTrue({"Fusion", "Mild specialist", "Ordinal"} <= names)
+        for name in names:
+            self.assertNotRegex(name, r"(?i)\b(?:v[2-9]\b|[a-z]+[2-5]\d\b|[2-5]\.\d)")
+
     def test_scores_only_recorded_report(self):
         with patch.object(demos, "photo", side_effect=AssertionError):
             r = demos.ensure_report(demos.examples()[1])

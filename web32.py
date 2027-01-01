@@ -126,14 +126,14 @@ def summary_download(r):
     with st.expander("Patient summary · " + locale):
         labels = language.LANG[locale]
         st.write(labels[1])
-        for side, v in views(r).items():
-            st.write(
-                labels[2 if side == "Right" else 3]
-                + " · "
-                + pdf.patient_estimate(v, locale)
-            )
+        eye_lines = [
+            labels[2 if side == "Right" else 3] + " · " + pdf.patient_estimate(v, locale)
+            for side, v in views(r).items()
+        ]
         if r["eye"] in ("Right", "Left"):
-            st.write(labels[3 if r["eye"] == "Right" else 2] + " · " + labels[13])
+            eye_lines.append(labels[3 if r["eye"] == "Right" else 2] + " · " + labels[13])
+        for line in eye_lines:
+            st.write(line)
         st.write(language.next_step(locale, guidance(r)[0]))
         for msg in labels[6:9]:
             st.write(msg)
@@ -161,15 +161,11 @@ def summary_download(r):
                             if r["demo"]
                             else []
                         ),
+                        "RetinaAI V1.0",
                         labels[1],
                         "SCR-" + r["id"].upper(),
                         r["date"],
-                        *[
-                            labels[2 if k == "Right" else 3]
-                            + " · "
-                            + pdf.patient_estimate(v, locale)
-                            for k, v in views(r).items()
-                        ],
+                        *eye_lines,
                         language.next_step(locale, guidance(r)[0]),
                         *labels[6:9],
                         (
