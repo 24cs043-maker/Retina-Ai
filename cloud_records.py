@@ -108,6 +108,7 @@ def history_csv(rows):
         + ["Result", "Review reason", "Visit priority"]
         + ["Consensus " + i for i in NAMES]
         + ["Mild review " + i for i in NAMES]
+        + ["Reference grade", "Reading source"]
     )
     for record in rows:
         for side, v in views(record).items():
@@ -130,6 +131,14 @@ def history_csv(rows):
                     record.get("priority") or guidance(record)[0],
                     *r["scores"],
                     *r["review"],
+                    NAMES[r["reference_grade"]]
+                    if r.get("demo") and "reference_grade" in r
+                    else "",
+                    "Recorded demo"
+                    if r.get("recorded")
+                    else "Live demo"
+                    if r["demo"]
+                    else "Screening",
                 ]
             )
     return buf.getvalue().encode("utf-8-sig")

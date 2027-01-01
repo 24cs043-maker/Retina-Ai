@@ -4,6 +4,7 @@ from datetime import date
 import hashlib
 import streamlit as st
 import cloud_records as records
+import demo_cases as demos
 import private_inference as ai
 
 S = st.session_state
@@ -43,11 +44,11 @@ def resume():
     saved = active()
     if not saved:
         return False
-    demo = saved["pid"] == "DEMO"
+    demo = saved["pid"] in demos.PROFILES
     p = S.db["patients"].get(saved["pid"])
     if not demo and (not p or not p.get("consent")):
         return False
-    name = "Demo patient" if demo else p["name"] + " · " + saved["pid"]
+    name = demos.label(saved["pid"]) if demo else p["name"] + " · " + saved["pid"]
     completed = S.get("current32")
     if completed:
         step = "Report ready"
@@ -336,7 +337,7 @@ def exact(rows, term):
     import re
 
     q = term.strip().casefold()
-    if re.fullmatch(r"p[0-9a-f]{10}", q):
+    if q.upper() in demos.PROFILES or re.fullmatch(r"p[0-9a-f]{10}", q):
         return [r for r in rows if r["patient"].casefold() == q], ""
     if re.fullmatch(r"(scr-)?[0-9a-f]{12}", q):
         return [r for r in rows if r["id"].casefold() == q.removeprefix("scr-")], ""

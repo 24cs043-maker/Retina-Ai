@@ -2,7 +2,7 @@
 
 import argparse, csv
 import cv2, openpyxl
-import sys, os, io, hashlib, zipfile, time
+import sys, io, hashlib, zipfile, time
 from pathlib import Path
 import onnx, numpy as np, onnxruntime as ort, pyarrow.parquet as pq
 from PIL import Image, ImageOps

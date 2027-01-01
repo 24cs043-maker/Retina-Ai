@@ -1,8 +1,26 @@
-# RetinaAI 5.1.1
+# RetinaAI 5.2
 
 [Open the screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Project and benchmarks](https://24cs043-maker.github.io/Retina-Ai/) · [Model evaluation](RELEASE31.md)
 
 This non-commercial research project cannot confirm or rule out disease. Use only authorized de-identified photographs and fictional records. Independent professional review is essential. Do not use for patient care.
+
+## V5.2 demonstration visits
+
+Home and Screening offer five fictional profiles. Choose a profile, check the example answers, then choose **Continue to images → Analyze image**. To review previously recorded readings, open History or Analytics and choose **Demo only**. **My records** hides demos. The last 20 demo runs stay within the current tab, outside staff records, encrypted backups and benchmark calculations. Download the individual PDFs or export a demo profile from Patients.
+
+The source photos come from the public [IDRiD dataset](https://doi.org/10.21227/H25W98) by Prasanna Porwal, Samiksha Pachade and Manesh Kokare, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reports resize and enhance the images for display. All profile details, eye labels and visit dates are illustrative. The image labels are separate from the scores and do not enter the prediction function.
+
+| Profile | IDRiD training image | Reference grade |
+|---|---|---|
+| Asha | IDRiD_238 | 0 · No DR |
+| Kiran | IDRiD_256 | 1 · Mild |
+| Meera | IDRiD_003 | 2 · Moderate |
+| Ravi | IDRiD_327 | 3 · Severe |
+| Tara | IDRiD_007 | 4 · Proliferative |
+
+These examples were selected from previously studied training data, favoring stronger model agreement with the labels. They do not establish accuracy. Recorded scores in `demo_readings.json` are reproducible with the 3.1 portable model on the unmodified JPEGs. Both mild and severe examples trigger uncertainty checks. The server reads only pinned, size- and SHA-256-checked JPEG ranges from a public archive. It can also read these exact files from a private `demo-photos/` folder alongside the app or in the model cache. With no photo access, recorded scores remain visible and new image analysis stops.
+
+The sticky menu preserves the Streamlit session. Phone layouts put the seven page links in two rows. The GitHub Pages landing page also keeps its links visible.
 
 ## V5.1.1 private model recovery
 
@@ -54,7 +72,7 @@ The 60% top-score and 15-point margin criteria come from V1. Either model failin
 
 The application keeps records and reports in the current server session. A reload or disconnect may discard them. Use Patients → Backup & restore for passphrase-encrypted backups. Store the passphrase safely. Only open trusted backups. An empty session can restore a backup directly. In a non-empty workspace, check the backup and confirm the merge. Conflicting patient details and reports are blocked. PDF, CSV and patient ZIP downloads are unencrypted. Clear the workspace from About project before sharing a device. The public demo has no patient directory shared across sessions.
 
-This release changes the workflow. It retains the 3.1 portable models. Consensus scored 68.01% on 5,242 internal images and 24.27% on FDR26. Mild review scored 65.57% and 23.14%. Neither is validated for clinical use. The 68.92% Cross-version ensemble remains desktop only. Demo photo from [scikit-image](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.retina) by Mikael Häggström, CC0. Archived V1 grading metrics are separate from web results.
+This release changes the workflow. It retains the 3.1 portable models. Consensus scored 68.01% on 5,242 internal images and 24.27% on FDR26. Mild review scored 65.57% and 23.14%. Neither is validated for clinical use. The 68.92% Cross-version ensemble remains desktop only. Photo quality guide image from [scikit-image](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.retina) by Mikael Häggström, CC0. Archived V1 grading metrics are separate from web results.
 
 ## Using version 3.7
 

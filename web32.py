@@ -2,6 +2,7 @@
 
 import base64, uuid, hashlib, json, io
 import casework
+import demo_cases as demos
 import experience as ux
 import screening_pdf as pdf
 import time, re
@@ -158,6 +159,11 @@ def summary_download(r):
             (
                 "\n".join(
                     [
+                        *(
+                            ["DEMO · IDRiD reference " + demos.reference(r)]
+                            if r["demo"]
+                            else []
+                        ),
                         labels[1],
                         "SCR-" + r["id"].upper(),
                         r["date"],
@@ -454,11 +460,27 @@ def extra_questions(flow):
     return info
 
 
+def demo_note(r):
+    mode = "Recorded example" if r.get("recorded") else "Live demo"
+    st.info(
+        f"{mode} · {r['alias']} · IDRiD reference grade {demos.reference(r)}. "
+        "The AI scores below are independent of this reference."
+    )
+    st.caption(
+        demos.CREDIT
+        + " · Fictional profile and eye label. Selected teaching example, excluded from accuracy metrics."
+    )
+
+
+def demo_history(pid):
+    visit.navigate("History", open37=pid)
+
+
 def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
         st.html(
-            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.1.1</div>
+            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.2</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
         <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>"""
         )
@@ -473,10 +495,17 @@ def dashboard():
             width="stretch",
         ):
             ux.guarded_start(None, None)
+        chosen = st.selectbox(
+            "Demo patient",
+            list(demos.PROFILES),
+            format_func=demos.label,
+            help="Grades 0–4 are dataset labels. The models may give a different result.",
+            key="home_demo52",
+        )
         if st.button(
             "Try a demo photo", icon=":material/photo_library:", width="stretch"
         ):
-            ux.guarded_start("DEMO", None)
+            ux.guarded_start(chosen, None)
         st.caption("Research only · Fictional records and de-identified photos")
         try:
             with st.spinner("Preparing private analysis…"):
@@ -485,16 +514,20 @@ def dashboard():
             st.warning(
                 "Analysis is unavailable. You can still access saved visits and backups."
             )
+            if st.button("View recorded reading"):
+                demo_history(chosen)
             if st.button("Retry analysis connection"):
                 st.rerun()
         else:
-            st.caption("●  Analysis ready   ·   Private server models")
+            st.html(
+                '<div class="model-ready"><span aria-hidden="true"></span>Analysis ready · Private server models</div>'
+            )
         with st.expander("First visit? Start here"):
             st.write(
                 "1. Register a fictional alias or try the demo.\n2. Answer the questions and check the eye labels.\n3. Add retinal camera photos, review results and save your report."
             )
             st.caption(
-                "Demo visits stay out of your history. Use the same tab and the top navigation while screening."
+                "Find demo visits in History and Analytics. Use the same tab while screening."
             )
             ux.photo_help()
         if st.button(
@@ -515,6 +548,8 @@ def dashboard():
             alt="Interactive retina. Move across the image to magnify.",
         )
     ux.reminder_summary()
+    all_rows = demos.rows(S)
+    people = demos.people(S)
     st.subheader("Your workspace", anchor=False)
     for col, (slug, label, icon, info) in zip(
         st.columns(3),
@@ -523,13 +558,13 @@ def dashboard():
                 "Patients",
                 "Patients",
                 "groups",
-                f"{len(S.db['patients'])} registered in this session",
+                f"{len(people)} profiles including five demos",
             ),
             (
                 "History",
                 "Prediction history",
                 "history",
-                f"{len(S.db['rows'])} saved screenings",
+                f"{len(all_rows)} visits including demos",
             ),
             ("Analytics", "Analytics", "monitoring", "Review grades and benchmarks"),
         ],
@@ -537,31 +572,46 @@ def dashboard():
         with col.container(border=True):
             st.page_link(S.routes32[slug], label=label, icon=f":material/{icon}:")
             st.caption(info)
-    if S.db["rows"]:
-        st.subheader("Latest screenings")
-        st.dataframe(summary(S.db["rows"][:4]), hide_index=True, width="stretch")
-        if st.button("Open latest report"):
-            visit.open_report(S.db["rows"][0])
+    st.subheader("Latest screenings")
+    st.caption(
+        "Five labeled IDRiD examples come with this workspace. New demo runs stay in this tab."
+    )
+    recent = sorted(
+        all_rows,
+        key=lambda r: (not r.get("recorded"), r.get("created", "")),
+        reverse=True,
+    )
+    st.dataframe(summary(recent[:5]), hide_index=True, width="stretch")
+    if st.button("Open latest report"):
+        visit.open_report(recent[0])
 
 
 def summary(rows):
     return [
         {
+            "Alias": r.get("alias")
+            if r.get("demo")
+            else S.db["patients"].get(r["patient"], {}).get("name", ""),
+            "Reference grade": demos.reference(r) or "—",
+            "AI result": "Inconclusive"
+            if flags(v)
+            else NAMES[score_index(v["scores"])],
             "Date": r["date"],
-            "Image": v["file"],
             "Patient": r["patient"] or "Anonymous",
-            "Alias": S.get("db", {})
-            .get("patients", {})
-            .get(r["patient"], {})
-            .get("name", ""),
+            "Image": v["file"],
             "Visit": (
-                "Retake"
+                "Demo example"
+                if r.get("recorded")
+                else "Demo run"
+                if r.get("demo")
+                else "Retake"
                 if r.get("retake_of")
-                else "Follow-up" if r.get("followup_of") else "Screening"
+                else "Follow-up"
+                if r.get("followup_of")
+                else "Screening"
             ),
             "Report": "SCR-" + r["id"].upper(),
             "Eye": side,
-            "Grade": "Inconclusive" if flags(v) else NAMES[score_index(v["scores"])],
             "Top score": f"{max(v['scores']):.1%}",
         }
         for r in rows
@@ -570,6 +620,8 @@ def summary(rows):
 
 
 def scores(r):
+    if r.get("demo"):
+        demo_note(r)
     st.caption(
         "SCR-"
         + r["id"].upper()
@@ -640,6 +692,9 @@ def scores(r):
             {
                 "id": r["id"],
                 "demo": r["demo"],
+                "reference_grade": r.get("reference_grade"),
+                "recorded": bool(r.get("recorded")),
+                "source": r["file"] if r["demo"] else None,
                 "classes": NAMES,
                 "model": "3.1 portable",
                 "eyes": {
@@ -756,18 +811,16 @@ def predict():
         st.caption(
             "Changing the patient clears this visit's active answers and photos. Saved reports stay in History."
         )
-    if S.get("patient32") not in [None, "DEMO", *patients]:
+    if S.get("patient32") not in [None, *demos.PROFILES, *patients]:
         S.patient32 = None
         reset_exam()
     pid = st.selectbox(
         "Patient",
-        [*patients, "DEMO"],
+        [*patients, *demos.PROFILES],
         index=None,
         placeholder="Select a registered patient or the demo case",
         format_func=lambda k: (
-            "Demo patient · sample photo only"
-            if k == "DEMO"
-            else patients[k]["name"] + " · " + k
+            demos.label(k) if k in demos.PROFILES else patients[k]["name"] + " · " + k
         ),
         key="patient32",
         on_change=reset_exam,
@@ -783,17 +836,8 @@ def predict():
         if st.button("Restore a backup"):
             visit.navigate("Patients", tab37="Backup & restore")
         return
-    demo = pid == "DEMO"
-    person = (
-        {
-            "name": "Demo patient",
-            "age": "50",
-            "gender": "Not specified",
-            "diabetes": "Unknown",
-        }
-        if demo
-        else patients[pid]
-    )
+    demo = pid in demos.PROFILES
+    person = demos.PROFILES[pid] if demo else patients[pid]
     if not demo and not person.get("consent"):
         st.error(
             "Permission is paused. Confirm the updated permissions in the patient record to continue."
@@ -809,9 +853,12 @@ def predict():
         + person.get("diabetes", "Unknown")
     )
     if demo:
+        st.caption(demos.CREDIT)
         st.caption(
-            "Fictional demo. The public CC0 left-eye photograph by Mikael Häggström is provided by scikit-image. No history entry is created."
+            "The grade is the dataset reference. The profile and eye label are fictional. Your demo runs appear in History and Analytics."
         )
+        if st.button("View demo history", key="demo_history52"):
+            demo_history(pid)
     if "exam32" not in S:
         st.subheader("2 · Basic questions and examination", anchor=False)
     flow = S.flow32
@@ -882,7 +929,7 @@ def predict():
             eye = b.radio(
                 "Eye examined",
                 ["Right", "Left", "Both"],
-                index=1 if demo else None,
+                index=["Right", "Left"].index(person["side"]) if demo else None,
                 horizontal=True,
                 disabled=demo,
                 key=flow + "eye",
@@ -1114,10 +1161,18 @@ def predict():
             "Spot review needs 768 px per side. Check names and text on each photograph before uploading."
         )
     if demo:
-        from skimage import data
-
-        photos["Left"] = Image.fromarray(data.retina())
-        inputs["Left"] = ("Demo retina.png", "demo")
+        try:
+            with st.spinner("Loading verified demo photograph…"):
+                photos[eye] = demos.photo(pid)
+        except (ai.Unavailable, ValueError):
+            st.warning(
+                "The verified demo photo could not be loaded. No new prediction was made. The recorded reading is available in History."
+            )
+            if st.button("Retry demo photo"):
+                st.rerun()
+            return
+        entry = demos.EXAMPLES[person["grade"]]
+        inputs[eye] = (entry["name"] + ".jpg", entry["sha"])
     else:
         photos, inputs = visit.photos(exam, sides)
         if not photos:
@@ -1217,7 +1272,7 @@ def predict():
                 results[side] = dict(
                     ai.grade(model, im),
                     file=inputs[side][0],
-                    image_digest=hashes[side] if not demo else "demo",
+                    image_digest=hashes[side] if not demo else inputs[side][1],
                     preview=thumbnail(small[side]),
                 )
                 v = results[side]
@@ -1247,7 +1302,7 @@ def predict():
         r = {
             **{k: results[sides[0]][k] for k in ("scores", "review", "fundus")},
             "created": records.now(),
-            "version": "5.1.1",
+            "version": "5.2",
             "eyes": results,
             "id": uuid.uuid4().hex[:12],
             "file": " / ".join(x[0] for x in inputs.values()),
@@ -1257,6 +1312,8 @@ def predict():
             "details": details.copy(),
             "demo": demo,
         }
+        if demo:
+            r.update(alias=person["name"], reference_grade=person["grade"])
         if exam.get("retake_of"):
             r["retake_of"] = exam["retake_of"]
         elif S.get("followup42"):
@@ -1277,7 +1334,9 @@ def predict():
             return
         S.elapsed42 = round(time.monotonic() - began, 1)
         progress.progress(0.98, text="Finalizing screening…")
-        if not demo:
+        if demo:
+            demos.save(S, r)
+        else:
             if len(records.as_text(S.db)) + len(records.as_text(r)) > 30 * 1024**2:
                 st.warning(
                     "Save a backup before starting a new session. Adding this visit would exceed the backup size limit."
@@ -1306,7 +1365,11 @@ def result_panel(exam, sides, demo):
     else:
         st.success(
             "Fundus check passed · "
-            + ("Demo only" if demo else "Saved to prediction history")
+            + (
+                "Demo saved to session history"
+                if demo
+                else "Saved to prediction history"
+            )
         )
     if any(v.get("preview_warning") for v in views(r).values()):
         st.warning(
@@ -1315,13 +1378,13 @@ def result_panel(exam, sides, demo):
     if S.get("elapsed42") is not None:
         st.caption(f"Analysis and report prepared in {S.elapsed42:g} seconds")
     scores(r)
+    if st.button("Open this visit in History"):
+        visit.open_report(r)
     if demo:
         st.caption(
-            "Demo reports are not stored in History. Download a copy before leaving."
+            "This tab retains your 20 most recent demo runs. Download any report you want to keep."
         )
     else:
-        if st.button("Open this visit in History"):
-            visit.open_report(r)
         if "revision33" not in S:
             st.caption(
                 "Your report is saved for this session. Back it up before leaving."
@@ -1360,9 +1423,13 @@ def result_panel(exam, sides, demo):
         S.layer_owner42 = owner
     S.last_eye42 = side
     if demo:
-        from skimage import data
-
-        im = Image.fromarray(data.retina())
+        try:
+            im = demos.photo(r["patient"])
+        except (ai.Unavailable, ValueError):
+            st.warning(
+                "The original demo photo is unavailable. The saved report is still accessible."
+            )
+            return
     else:
         item = S.get("photos37", {}).get(side)
         if not item or item["visit"] != exam["visit"]:
@@ -1659,10 +1726,20 @@ def patients():
             .lower()
             .strip()
         )
+        directory = demos.people(S)
         matches = [
             k
-            for k, p in people.items()
-            if query in " ".join([k, p["name"], p["phone"], p["email"]]).lower()
+            for k, p in directory.items()
+            if query
+            in " ".join(
+                [
+                    k,
+                    p["name"],
+                    p["phone"],
+                    p["email"],
+                    demos.label(k) if k in demos.PROFILES else "",
+                ]
+            ).lower()
         ]
         if not matches:
             st.info("No matching records. Check your search or use Register patient.")
@@ -1672,140 +1749,182 @@ def patients():
             pid = st.selectbox(
                 "Patient record",
                 matches,
-                format_func=lambda k: k + " · " + people[k]["name"],
+                format_func=lambda k: (
+                    demos.label(k)
+                    if k in demos.PROFILES
+                    else k + " · " + people[k]["name"]
+                ),
                 key="patient_record37",
             )
             if st.button(
                 "Screen selected patient",
                 icon=":material/add_a_photo:",
-                disabled=not people[pid].get("consent"),
+                disabled=pid not in demos.PROFILES and not people[pid].get("consent"),
             ):
                 ux.guarded_start(pid, None)
-            person = people[pid]
-            with st.expander("Patient details"):
-                st.text(person["name"] + " · " + pid)
-                for label, field in [
-                    ("Date of birth", "dob"),
-                    ("Recorded age", "age"),
-                    ("Age recorded on", "age_at"),
-                    ("Phone", "phone"),
-                    ("Email", "email"),
-                    ("Address", "address"),
-                    ("Gender", "gender"),
-                    ("Diabetes", "diabetes"),
-                    ("Duration", "duration"),
-                    ("Medical history", "medical"),
-                    ("Eye history", "eyes"),
-                ]:
-                    if person.get(field):
-                        st.text(label + " · " + person[field])
-                st.caption(
-                    "Permission recorded"
-                    if person.get("consent")
-                    else "Permission withdrawn"
+            if pid in demos.PROFILES:
+                person = directory[pid]
+                st.write(
+                    f"**{demos.label(pid)}** · Age {person['age']} · {person['diabetes']} · {person['side']} eye"
                 )
-            rows = [r for r in S.db["rows"] if r["patient"] == pid]
-            ux.activity(S.db, pid)
-            if casework.may_manage():
-                ux.related_profiles(S.db, pid)
-            if casework.may_manage():
-                edit_profile(pid, people[pid], rows)
-            else:
                 st.caption(
-                    "A record manager can edit profiles, permissions or remove records."
+                    "Read-only fictional profile. The grade is the dataset reference. All demo visits are separate from your encrypted backups."
                 )
-            visit_compare(rows)
-            st.write(f"{len(rows)} linked screenings")
-            if rows:
-                st.dataframe(summary(rows), hide_index=True)
+                linked = [r for r in demos.rows(S, "Demo only") if r["patient"] == pid]
+                visit_compare(linked)
+                st.dataframe(summary(linked), hide_index=True, width="stretch")
                 if st.button("View patient history"):
-                    visit.navigate("History", open37=pid)
-            notes = [
-                e for e in S.db.get("reviews", []) if e["id"] in {r["id"] for r in rows}
-            ]
-
-            def archive():
-                return records.patient_zip(person, rows, notes)
-
-            stamp = hashlib.sha256(
-                records.as_text([people[pid], rows, notes])
-            ).hexdigest()
-
-            def exported():
-                S.exported32 = stamp
-
-            st.caption(
-                "The ZIP includes the full record and is unencrypted. Choose an encrypted copy below for private storage."
-            )
-            st.download_button(
-                "Download patient ZIP",
-                archive,
-                pid + ".zip",
-                "application/zip",
-                on_click=exported,
-                key="export" + pid,
-            )
-            with st.expander("Encrypted copy of this patient only"):
-                secret = st.text_input(
-                    "Patient backup passphrase (12+ characters)",
-                    type="password",
-                    max_chars=256,
-                    key="pass" + pid,
-                )
-                if (
-                    len(secret) >= 12
-                    and st.text_input(
-                        "Repeat patient passphrase",
-                        type="password",
-                        max_chars=256,
-                        key="pass_again" + pid,
+                    demo_history(pid)
+                if st.button("Download demo records"):
+                    try:
+                        for r in linked:
+                            demos.ensure_report(r)
+                    except (ai.Unavailable, ValueError):
+                        st.warning(
+                            "Could not load the example photo for the complete export. Retry when online."
+                        )
+                    else:
+                        st.download_button(
+                            "Save demo ZIP",
+                            records.patient_zip(person, linked),
+                            pid + ".zip",
+                            "application/zip",
+                            on_click="ignore",
+                        )
+            else:
+                person = people[pid]
+                with st.expander("Patient details"):
+                    st.text(person["name"] + " · " + pid)
+                    for label, field in [
+                        ("Date of birth", "dob"),
+                        ("Recorded age", "age"),
+                        ("Age recorded on", "age_at"),
+                        ("Phone", "phone"),
+                        ("Email", "email"),
+                        ("Address", "address"),
+                        ("Gender", "gender"),
+                        ("Diabetes", "diabetes"),
+                        ("Duration", "duration"),
+                        ("Medical history", "medical"),
+                        ("Eye history", "eyes"),
+                    ]:
+                        if person.get(field):
+                            st.text(label + " · " + person[field])
+                    st.caption(
+                        "Permission recorded"
+                        if person.get("consent")
+                        else "Permission withdrawn"
                     )
-                    == secret
-                ):
-                    subset = dict(patients={pid: people[pid]}, rows=rows, reviews=notes)
-                    st.download_button(
-                        "Download encrypted patient backup",
-                        lambda: records.backup(subset, secret),
-                        pid + ".rvault",
-                        key="private" + pid,
-                        on_click=exported,
+                rows = [r for r in S.db["rows"] if r["patient"] == pid]
+                ux.activity(S.db, pid)
+                if casework.may_manage():
+                    ux.related_profiles(S.db, pid)
+                if casework.may_manage():
+                    edit_profile(pid, people[pid], rows)
+                else:
+                    st.caption(
+                        "A record manager can edit profiles, permissions or remove records."
                     )
-            ok = S.get("exported32") == stamp
-            st.caption(
-                "Download the latest patient ZIP or encrypted patient copy to enable deletion. You can undo the most recent deletion in this session."
-            )
-            sure = st.checkbox(
-                "I saved the latest export and want to delete this patient and linked screenings.",
-                disabled=not ok,
-                key="confirm" + stamp,
-            )
-            if st.button(
-                "Delete patient and history",
-                disabled=not (ok and sure and casework.may_manage()),
-            ):
-                ux.remember_removed("Patient")
-                S.trashed_patient37 = (pid, people[pid], rows, notes)
-                S.pop("summary_pdf37", None)
-                S.pop("summary_key37", None)
-                linked = people[pid].pop("linked", None)
-                if linked in people and people[linked].get("linked") == pid:
-                    people[linked].pop("linked", None)
-                del people[pid]
-                S.db["rows"] = [r for r in S.db["rows"] if r["patient"] != pid]
-                S.db["reviews"] = [
+                visit_compare(rows)
+                st.write(f"{len(rows)} linked screenings")
+                if rows:
+                    st.dataframe(summary(rows), hide_index=True)
+                    if st.button("View patient history"):
+                        visit.navigate("History", open37=pid)
+                notes = [
                     e
                     for e in S.db.get("reviews", [])
-                    if e.get("id") not in {r["id"] for r in rows}
+                    if e["id"] in {r["id"] for r in rows}
                 ]
-                ux.remember_removed("Screening")
-                S.pop("trash33", None)
-                S.pop("trashnotes33", None)
-                records.audit(S.db, "Patient deleted", pid, S.get("staff33", "Session"))
-                S.notice37 = "Patient removed. You can undo this on the Patients page."
-                if (visit.active() or {}).get("pid") == pid:
-                    reset_exam()
-                casework.sync()
-                st.rerun()
+
+                def archive():
+                    return records.patient_zip(person, rows, notes)
+
+                stamp = hashlib.sha256(
+                    records.as_text([people[pid], rows, notes])
+                ).hexdigest()
+
+                def exported():
+                    S.exported32 = stamp
+
+                st.caption(
+                    "The ZIP includes the full record and is unencrypted. Choose an encrypted copy below for private storage."
+                )
+                st.download_button(
+                    "Download patient ZIP",
+                    archive,
+                    pid + ".zip",
+                    "application/zip",
+                    on_click=exported,
+                    key="export" + pid,
+                )
+                with st.expander("Encrypted copy of this patient only"):
+                    secret = st.text_input(
+                        "Patient backup passphrase (12+ characters)",
+                        type="password",
+                        max_chars=256,
+                        key="pass" + pid,
+                    )
+                    if (
+                        len(secret) >= 12
+                        and st.text_input(
+                            "Repeat patient passphrase",
+                            type="password",
+                            max_chars=256,
+                            key="pass_again" + pid,
+                        )
+                        == secret
+                    ):
+                        subset = dict(
+                            patients={pid: people[pid]}, rows=rows, reviews=notes
+                        )
+                        st.download_button(
+                            "Download encrypted patient backup",
+                            lambda: records.backup(subset, secret),
+                            pid + ".rvault",
+                            key="private" + pid,
+                            on_click=exported,
+                        )
+                ok = S.get("exported32") == stamp
+                st.caption(
+                    "Download the latest patient ZIP or encrypted patient copy to enable deletion. You can undo the most recent deletion in this session."
+                )
+                sure = st.checkbox(
+                    "I saved the latest export and want to delete this patient and linked screenings.",
+                    disabled=not ok,
+                    key="confirm" + stamp,
+                )
+                if st.button(
+                    "Delete patient and history",
+                    disabled=not (ok and sure and casework.may_manage()),
+                ):
+                    ux.remember_removed("Patient")
+                    S.trashed_patient37 = (pid, people[pid], rows, notes)
+                    S.pop("summary_pdf37", None)
+                    S.pop("summary_key37", None)
+                    linked = people[pid].pop("linked", None)
+                    if linked in people and people[linked].get("linked") == pid:
+                        people[linked].pop("linked", None)
+                    del people[pid]
+                    S.db["rows"] = [r for r in S.db["rows"] if r["patient"] != pid]
+                    S.db["reviews"] = [
+                        e
+                        for e in S.db.get("reviews", [])
+                        if e.get("id") not in {r["id"] for r in rows}
+                    ]
+                    ux.remember_removed("Screening")
+                    S.pop("trash33", None)
+                    S.pop("trashnotes33", None)
+                    records.audit(
+                        S.db, "Patient deleted", pid, S.get("staff33", "Session")
+                    )
+                    S.notice37 = (
+                        "Patient removed. You can undo this on the Patients page."
+                    )
+                    if (visit.active() or {}).get("pid") == pid:
+                        reset_exam()
+                    casework.sync()
+                    st.rerun()
     with store:
         ux.recycle()
         st.caption(
@@ -1815,7 +1934,7 @@ def patients():
             with st.expander("Session activity"):
                 st.dataframe(S.db["events"][::-1], hide_index=True)
         st.write(
-            "Encrypted backups include saved records, reports, review notes and reduced previews. Drafts and original photos are excluded. Keep your passphrase separately. A forgotten passphrase cannot be recovered."
+            "Encrypted backups include your records, reports, review notes and reduced previews. Demo profiles and runs stay separate. Drafts and original photos are excluded. Keep your passphrase separately. A forgotten passphrase cannot be recovered."
         )
         existing = bool(people or S.db["rows"])
         nonce = str(S.get("vaultgen37", 0))
@@ -1926,6 +2045,8 @@ def apply_import(db):
         S.draft33 = questionnaire
         S.recover42 = questionnaire
     S.db = db
+    if db["patients"]:
+        S.pick37 = next(iter(db["patients"]))
     for k in (
         "trash33",
         "trashnotes33",
@@ -1956,13 +2077,21 @@ def history():
     title(
         "Records",
         "Prediction history",
-        "Search the current session. Demo results are never added.",
+        "Search visits and demo examples. A reference grade is the dataset label, separate from the AI result.",
     )
     if "open37" in S:
         S.filter_epoch37 = S.get("filter_epoch37", 0) + 1
         S.history_query37 = S.pop("open37")
         S.pop("queue37", None)
     suffix = str(S.get("filter_epoch37", 0))
+    scope = st.radio(
+        "Records",
+        ["All", "My records", "Demo only"],
+        horizontal=True,
+        key="scope52" + suffix,
+    )
+    source = demos.rows(S, scope)
+    directory = demos.people(S, scope)
     a, b, c = st.columns(3)
     query = (
         a.text_input(
@@ -2019,16 +2148,36 @@ def history():
     if begin and end and begin > end:
         st.warning("Choose a start date on or before the end date.")
         return
-    pool, term = visit.exact(S.db["rows"], query)
+    reference = (
+        st.selectbox(
+            "Demo reference grade", ["All grades", *NAMES], key="ref52" + suffix
+        )
+        if scope != "My records"
+        else "All grades"
+    )
+    pool, term = visit.exact(source, query)
+    if reference != "All grades":
+        pool = [
+            row for row in pool if row.get("reference_grade") == NAMES.index(reference)
+        ]
     rows = [
         r
-        for r in records.filtered(
-            pool, term, label, when, side, status, S.db["patients"]
-        )
+        for r in records.filtered(pool, term, label, when, side, status, directory)
         if (not begin or r["date"] >= str(begin)) and (not end or r["date"] <= str(end))
     ]
     eligible = {r["id"] for r in casework.reminders({r["id"] for r in rows})}
-    rows = [r for r in rows if r["id"] in eligible]
+    rows = [
+        r
+        for r in rows
+        if r["id"] in eligible
+        or (
+            r["demo"]
+            and (
+                not casework.user()
+                or S.get("queue37", "All screenings") == "All screenings"
+            )
+        )
+    ]
     priority = [
         "Immediate",
         "Prompt specialist review",
@@ -2041,9 +2190,7 @@ def history():
     )
     if order == "Patient":
         rows.sort(
-            key=lambda r: (
-                S.db["patients"].get(r["patient"], {}).get("name", "").casefold()
-            )
+            key=lambda r: directory.get(r["patient"], {}).get("name", "").casefold()
         )
     if order == "Review priority":
         rows.sort(
@@ -2051,11 +2198,13 @@ def history():
                 priority.index(r["priority"]) if r["priority"] in priority else 5
             )
         )
+    if order == "Most recent":
+        rows.sort(key=lambda r: bool(r.get("recorded")))
     if not rows:
         st.info(
             "No matching screenings. Try clearing the filters."
-            if S.db["rows"]
-            else "No saved visits yet. Demo screenings stay out of History. Start a screening or restore your encrypted backup under Patients."
+            if source
+            else "No visits in this group. Choose All, start a screening or restore a backup."
         )
         st.page_link(
             S.routes32["Predict"],
@@ -2079,11 +2228,29 @@ def history():
             "Open screening",
             range(len(rows)),
             format_func=lambda i: (
-                rows[i]["date"] + " · " + rows[i]["file"] + " · " + rows[i]["id"]
+                (demos.label(rows[i]["patient"]) + " · " if rows[i]["demo"] else "")
+                + rows[i]["date"]
+                + " · "
+                + rows[i]["file"]
+                + " · "
+                + rows[i]["id"]
             ),
         )
     ]
-    r = next(r0 for r0 in S.db["rows"] if r0["id"] == r["id"])
+    r = next(r0 for r0 in source if r0["id"] == r["id"])
+    if r.get("recorded"):
+        try:
+            with st.spinner("Preparing the recorded example report…"):
+                demos.ensure_report(r)
+        except (ai.Unavailable, ValueError):
+            demo_note(r)
+            st.warning(
+                "The example photo is unavailable. The original model readings are shown below. Retry to prepare the illustrated report."
+            )
+            if st.button("Retry example report"):
+                st.rerun()
+            score_details(r)
+            return
     st.caption(
         "The table and CSV show matching eyes only. Opened reports retain the full visit."
     )
@@ -2103,7 +2270,7 @@ def history():
                 st.success("Exact stored PDF match")
             else:
                 st.warning("Different file or an edited version.")
-    patient = S.db["patients"].get(r["patient"])
+    patient = directory.get(r["patient"])
     if patient:
         st.text(patient["name"] + " · " + r["patient"])
         if st.button("Open patient record"):
@@ -2116,6 +2283,16 @@ def history():
                 if value:
                     st.text(name + " · " + str(value))
     scores(r)
+    if r["demo"]:
+        if st.button("Run demo screening"):
+            ux.guarded_start(r["patient"], None)
+        if not r.get("recorded") and st.button("Remove demo run from history"):
+            S.demo_runs52 = [item for item in S.demo_runs52 if item["id"] != r["id"]]
+            if S.get("current32", {}).get("id") == r["id"]:
+                reset_exam()
+            S.open37 = ""
+            st.rerun()
+        return
     casework.review_panel(r)
     ux.reference_panel(r)
     downloaded = S.get("downloaded33") == records.digest(r)
@@ -2155,10 +2332,16 @@ def analytics():
     )
     mine, bench, past = st.tabs(["Your session", "Benchmarks", "V1 archive"])
     with mine:
-        rows = S.db["rows"]
+        scope = st.radio(
+            "Records",
+            ["All", "My records", "Demo only"],
+            horizontal=True,
+            key="stats52",
+        )
+        rows = demos.rows(S, scope)
         a, b, c = st.columns(3)
         a.metric("Screenings", len(rows))
-        b.metric("Patients", len(S.db["patients"]))
+        b.metric("Patients", len(demos.people(S, scope)))
         c.metric(
             "Eyes with disagreement",
             sum(
@@ -2167,7 +2350,50 @@ def analytics():
                 for v in views(r).values()
             ),
         )
+        demo_rows = [r for r in rows if r.get("demo")]
+        if demo_rows:
+            st.caption(
+                f"{len(demo_rows)} demo visits included, with five recorded examples. Demo runs are excluded from accuracy benchmarks and staff reviews."
+            )
+            st.subheader("Demo readings")
+            st.caption(
+                "Reference grades from IDRiD · Repeat runs count as additional visits"
+            )
+            counts = [
+                sum(r["reference_grade"] == i for r in demo_rows) for i in range(5)
+            ]
+            st.html(
+                '<div class="reference-grades">'
+                + "".join(
+                    f"<div><small>Grade {i}</small><strong>{n}</strong><span>{name}</span></div>"
+                    for i, (name, n) in enumerate(
+                        zip(
+                            ("No DR", "Mild", "Moderate", "Severe", "Proliferative"),
+                            counts,
+                        )
+                    )
+                )
+                + "</div>"
+            )
+            st.dataframe(
+                [
+                    {
+                        "Patient": r["alias"],
+                        "Reference grade": demos.reference(r),
+                        "AI result": "Inconclusive"
+                        if flags(r)
+                        else NAMES[score_index(r["scores"])],
+                        "Consensus": NAMES[score_index(r["scores"])],
+                        "Mild review": NAMES[score_index(r["review"])],
+                        "Source": "Recorded" if r.get("recorded") else "Live run",
+                    }
+                    for r in demo_rows
+                ],
+                hide_index=True,
+                width="stretch",
+            )
         if rows:
+            st.subheader("AI grade distribution")
             all_eyes = [v for row in rows for v in views(row).values()]
             st.caption(
                 f"{sum(bool(flags(v)) for v in all_eyes)} of {len(all_eyes)} eyes inconclusive. Grade bars count only eyes with a clear model lead. Retakes count as separate visits."
@@ -2189,7 +2415,7 @@ def analytics():
             )
         else:
             st.info(
-                "Analyze an authorized photograph to see your grade distribution. Demo photos are excluded."
+                "Analyze an authorized photograph or choose All to include the demo examples."
             )
     with mine:
         ux.trends(rows)
@@ -2351,7 +2577,7 @@ def information():
 
 def about():
     title(
-        "RetinaAI 5.1.1",
+        "RetinaAI 5.2",
         "About the project",
         "A non-commercial student research project for exploring diabetic retinopathy grading.",
     )
@@ -2362,8 +2588,9 @@ def about():
     st.write(
         "Use only permitted, de-identified images and fictional records. Uploads go to the Streamlit server. Public records stay in session memory. Staff records can persist in configured encrypted storage. Save an encrypted backup before reloading or leaving. PDF, CSV and ZIP exports are unencrypted."
     )
+    st.markdown(demos.CREDIT)
     st.write(
-        "The demo is the public CC0 fundus photograph by Mikael Häggström supplied with scikit-image. The interactive background is an illustration."
+        "Five selected IDRiD training images illustrate reference grades 0–4. Names, ages, history and eye labels are fictional. The photo guide uses a CC0 image by Mikael Häggström from scikit-image. The background is an illustration."
     )
     st.markdown(
         f"[Documentation]({REPO}#readme) · [Source code]({REPO}) · [Project issues]({REPO}/issues) · [Data credits]({REPO}/blob/main/gpu/CREDITS.md)"
@@ -2395,7 +2622,7 @@ def privacy():
     st.write(
         "Public demo records are held in server session memory. Configured staff accounts can use separate encrypted storage. A reload or a lost "
         "connection may clear them. Use About → Clear session to remove session records. "
-        "The demo case stays out of history."
+        "The five recorded examples are built in. The last 20 demo runs stay in session history and analytics, outside staff records and backups."
     )
     st.write(
         "PDF, CSV, JSON and ZIP exports are unencrypted. Keep them private. "

@@ -1,4 +1,4 @@
-"""RetinaAI 5.1.1 multilingual private inference web app and local workstation."""
+"""RetinaAI 5.2 multilingual private inference web app and local workstation."""
 
 from pathlib import Path
 import streamlit as st
@@ -13,6 +13,7 @@ if not (Path(__file__).resolve().parent / "model" / "final_model.keras").is_file
         "private_inference",
         "patient_language",
         "screening_pdf",
+        "demo_cases",
         "cloud_records",
         "casework",
         "visit_flow",

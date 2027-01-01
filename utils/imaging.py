@@ -291,8 +291,8 @@ def analyze_eye(
     local_mode=None,
 ):
     from utils.local28 import LOCAL
-    from utils.grading31 import MANIFEST, OPTIONS31
-    from utils.blend31 import CONFIG, OPTIONS as CROSS
+    from utils.grading31 import MANIFEST
+    from utils.blend31 import CONFIG
     from utils.grading30 import GRADING
     from utils.fusion import FUSION
     from utils.studies import GRADER, MIXED, MULTI, SPATIAL, PILOT, ROOT, render_study

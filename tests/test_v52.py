@@ -1,0 +1,118 @@
+"""Recorded examples are separate from live predictions and private records."""
+
+import base64
+import csv
+import io
+import unittest
+from unittest.mock import patch, MagicMock
+
+from pypdf import PdfReader
+from streamlit.testing.v1 import AppTest
+import cloud_records as records
+import demo_cases as demos
+import private_inference as ai
+import screening_pdf as pdf
+import visit_flow as visit
+
+
+class Examples(unittest.TestCase):
+    def test_readings_and_scopes(self):
+        state = {"db": {"patients": {"P1": {}}, "rows": [{"id": "sample"}]}}
+        rows = demos.rows(state, "Demo only")
+        self.assertEqual([0, 1, 2, 3, 4], [r["reference_grade"] for r in rows])
+        self.assertEqual(len(set(r["id"] for r in rows)), 5)
+        self.assertEqual(len(demos.people(state)), 6)
+        self.assertEqual(len(demos.rows(state, "My records")), 1)
+        for r in rows:
+            found, _ = visit.exact(rows, r["patient"])
+            self.assertEqual(found, [r])
+            self.assertTrue(r["recorded"])
+        self.assertTrue(pdf.flags(rows[1]))
+        self.assertNotEqual(pdf.top(rows[1]["scores"]), 1)
+        exported = list(
+            csv.DictReader(io.StringIO(records.history_csv(rows).decode("utf-8-sig")))
+        )
+        self.assertEqual([i["Reference grade"] for i in exported], ai.NAMES)
+        self.assertTrue(all(i["Demo"] == "True" for i in exported))
+        self.assertEqual(len(state["db"]["rows"]), 1)
+
+    def test_no_cross_session_writes_and_bounded_runs(self):
+        a, b = ({}, {})
+        for state in (a, b):
+            state["db"] = {"patients": {}, "rows": []}
+        for n in range(23):
+            demos.save(a, dict(id=n))
+        demos.save(a, dict(id=22))
+        self.assertEqual(len(demos.rows(a)), 25)
+        self.assertEqual(len(demos.rows(b)), 5)
+        demos.rows(a)[-1]["eyes"]["Left"]["scores"][0] = 123
+        self.assertLess(demos.rows(b)[-1]["eyes"]["Left"]["scores"][0], 1)
+        self.assertEqual(a["db"], b["db"])
+
+    def test_untrusted_photo_fails_closed(self):
+        demos.photo_bytes.cache_clear()
+        ctx = MagicMock()
+        with (
+            patch.object(demos, "verified", return_value=False),
+            patch.object(demos.requests, "get", return_value=ctx),
+        ):
+            for status in (206, 200, 404):
+                ctx.__enter__.return_value.status_code = status
+                with self.assertRaises(ai.Unavailable):
+                    demos.photo_bytes("DEMO")
+        self.assertEqual(demos.photo_bytes.cache_info().currsize, 0)
+
+    @unittest.skipUnless(
+        all((ai.CACHE / n).exists() for n in ai.SIZES)
+        and all(
+            (ai.CACHE / "demo-photos" / (e["name"] + ".jpg")).exists()
+            for e in demos.EXAMPLES
+        ),
+        "Requires private models and locally verified examples",
+    )
+    def test_all_five_live_visits_and_reports(self):
+        t = AppTest.from_file(str(ai.ROOT / "app.py"), default_timeout=75).run()
+
+        def click(label):
+            next(b for b in t.button if b.label == label).click().run()
+            self.assertFalse(t.exception)
+
+        def move(route):
+            t._page_hash = t.session_state["routes32"][route]._script_hash
+            t.run()
+            self.assertFalse(t.exception)
+
+        for i, r in enumerate(demos.examples()):
+            with self.subTest(grade=i):
+                move("Dashboard")
+                t.selectbox(key="home_demo52").select(r["patient"]).run()
+                click("Try a demo photo")
+                self.assertEqual(t.selectbox(key="patient32").value, r["patient"])
+                click("Continue to images")
+                click("Analyze image")
+                row = t.session_state["current32"]
+                self.assertEqual(row["reference_grade"], i)
+                self.assertNotIn("recorded", row)
+                for key in ("scores", "review"):
+                    for left, right in zip(row[key], r[key]):
+                        self.assertAlmostEqual(left, right, places=5)
+                for record in (demos.ensure_report(r), row):
+                    doc = PdfReader(io.BytesIO(base64.b64decode(record["pdf"])))
+                    self.assertEqual(len(doc.pages), 7)
+                    self.assertIn(
+                        "IDRiD reference " + str(i), doc.pages[0].extract_text()
+                    )
+                click("Open this visit in History")
+                self.assertTrue(
+                    any(b.label == "Download report" for b in t.get("download_button"))
+                )
+                self.assertEqual(t.text_input[0].value, row["id"])
+                self.assertEqual(len(t.session_state["demo_runs52"]), i + 1)
+                self.assertFalse(t.session_state["db"]["rows"])
+        move("Analytics")
+        self.assertEqual(t.metric[0].value, "10")
+        t.radio(key="stats52").set_value("My records").run()
+        self.assertEqual(t.metric[0].value, "0")
+        move("History")
+        t.radio[0].set_value("Demo only").run()
+        self.assertFalse(t.exception)

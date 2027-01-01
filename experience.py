@@ -79,7 +79,9 @@ def workspace_bar():
     n = len(S.db["rows"])
     size = len(records.as_text(S.db)) / 1024**2
     if not persistent:
-        st.caption(f"Temporary session · {n}/40 visits · Back up before leaving")
+        st.caption(
+            f"{n}/40 personal visits · {5 + len(S.get('demo_runs52', []))} demo visits"
+        )
     if n >= 36 or size >= 26:
         st.warning(
             f"Storage · {n}/40 visits and {size:.1f}/30 MiB. Export an encrypted backup before continuing."
@@ -183,11 +185,13 @@ def report_tools(r):
                         "application/pdf",
                         on_click="ignore",
                     )
-    if not r.get("demo") and r.get("patient"):
+    if r.get("patient"):
+        import demo_cases as demos
+
         prior = sorted(
             (
                 x
-                for x in S.db["rows"]
+                for x in demos.rows(S)
                 if x["patient"] == r["patient"]
                 and (x["date"], x.get("created", ""))
                 < (r["date"], r.get("created", ""))
@@ -286,7 +290,16 @@ def trends(rows):
                 if unit == "Week"
                 else d.strftime("%Y-%m")
             )
-            counts[(label, "Retakes" if r.get("retake_of") else "Other visits")] += 1
+            counts[
+                (
+                    label,
+                    "Demo"
+                    if r.get("demo")
+                    else "Retakes"
+                    if r.get("retake_of")
+                    else "Other visits",
+                )
+            ] += 1
         df = pd.DataFrame(
             [(x, y, z) for (x, y), z in counts.items()],
             columns=["Period", "Kind", "Visits"],

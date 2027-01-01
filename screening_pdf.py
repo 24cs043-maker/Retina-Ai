@@ -263,6 +263,10 @@ def report(
     label = (
         "DEMO  /  FICTIONAL RECORD" if r["demo"] else "RESEARCH  /  STATUS AT SCREENING"
     )
+    if r.get("demo") and "reference_grade" in r:
+        i = r["reference_grade"]
+        kind = "RECORDED" if r.get("recorded") else "LIVE"
+        label = f"DEMO  /  {kind}  /  IDRiD reference {i} - {NAMES[i]}"
     buf = BytesIO()
     c = Canvas(buf, pagesize=A4, pageCompression=1)
     c.setTitle("RetinaAI Screening Report - " + number)
@@ -307,6 +311,19 @@ def report(
         text(41, 750, label, 9, teal, True)
         text(391, 750, number, 10, gray, True)
         text(40, 707, title, 24, ink, True)
+        if r.get("demo") and "reference_grade" in r:
+            text(
+                40,
+                21,
+                "IDRiD - P. Porwal, S. Pachade & M. Kokare - doi.org/10.21227/H25W98 - CC BY 4.0 - resized views - fictional profile and eye label",
+                7,
+                gray,
+            )
+            c.linkURL(
+                "https://creativecommons.org/licenses/by/4.0/",
+                (40, 16, 550, 29),
+                relative=0,
+            )
         box(40, 57, 515, 1, teal)
         text(40, 37, "RetinaAI   /   " + number + "     ·     " + r["date"], 9, gray)
         text(
@@ -481,12 +498,20 @@ def report(
         "This report contains experimental results. A clinician must review the original images. No diagnosis or prescription has been issued by RetinaAI.",
         size=10,
     )
-    if r.get("created"):
-        text(44, 94, "Generated " + r["created"], 9, gray)
+    if r.get("created") or r.get("recorded"):
+        text(
+            44,
+            94,
+            "Recorded teaching example"
+            if r.get("recorded")
+            else "Generated " + r["created"],
+            9,
+            gray,
+        )
         text(
             44,
             77,
-            "Demo ID only. Download before leaving."
+            "Demo report. Verify the original PDF in session History."
             if r["demo"]
             else "QR contains the report ID only. Verify the original PDF in History.",
             8,
@@ -609,7 +634,7 @@ def report(
         y -= 250
     body(
         y - 4,
-        "Model version 3.1 portable   /   RetinaAI web 5.1.1. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
+        "Model version 3.1 portable   /   RetinaAI web 5.2. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
         size=10,
     )
     page(5, "Result interpretation")

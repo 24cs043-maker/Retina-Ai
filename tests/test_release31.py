@@ -1,5 +1,4 @@
 import json, unittest
-from pathlib import Path
 import numpy as np
 from PIL import Image
 from utils.grading31 import load, score, heads, sha, MANIFEST, OPTIONS31
