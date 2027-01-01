@@ -28,7 +28,9 @@ class Examples(unittest.TestCase):
             self.assertEqual(found, [r])
             self.assertTrue(r["recorded"])
         self.assertTrue(pdf.flags(rows[1]))
-        self.assertNotEqual(pdf.top(rows[1]["scores"]), 1)
+        self.assertEqual(rows[1]["dataset"], "APTOS")
+        self.assertEqual(pdf.top(rows[1]["scores"]), 1)
+        self.assertEqual(pdf.top(rows[1]["review"]), 1)
         exported = list(
             csv.DictReader(io.StringIO(records.history_csv(rows).decode("utf-8-sig")))
         )
@@ -38,12 +40,17 @@ class Examples(unittest.TestCase):
 
     def test_demo_grades_keep_the_screening_rules(self):
         for i, r in enumerate(demos.examples()):
+            self.assertEqual(pdf.top(r["scores"]), i)
+            self.assertEqual(pdf.top(r["review"]), i)
             if i == 1:
                 self.assertTrue(pdf.flags(r))
+                self.assertIn("46.2%", pdf.flags(r))
+                self.assertNotIn("disagree", pdf.flags(r))
+                self.assertNotIn("narrow lead", pdf.flags(r))
+                self.assertIn("Mild DR", pdf.agreement(r))
             else:
                 self.assertFalse(pdf.flags(r))
-                self.assertEqual(pdf.top(r["scores"]), i)
-                self.assertEqual(pdf.top(r["review"]), i)
+
         old_severe = dict(
             scores=[0.01, 0.01, 0.105, 0.53, 0.345],
             review=[0.01, 0.01, 0.071, 0.727, 0.182],
@@ -102,6 +109,50 @@ class Examples(unittest.TestCase):
         self.assertLess(demos.rows(b)[-1]["eyes"]["Left"]["scores"][0], 1)
         self.assertEqual(a["db"], b["db"])
 
+    def test_aptos_pinned_lookup(self):
+        import json
+
+        item = demos.EXAMPLES[1]
+        path = "data/train_images/0123456789ab.png"
+        good = {"path": path, "size": item["size"], "lfs": {"oid": item["sha"]}}
+        with patch.object(demos.requests, "get") as get:
+            res = get.return_value.__enter__.return_value
+            res.status_code = 200
+            res.raw.read.return_value = json.dumps([good]).encode()
+            self.assertTrue(demos._aptos_source(item).endswith("/" + path))
+            for bad in [
+                dict(good, path="../unknown.png"),
+                dict(good, lfs={"oid": "mismatch"}),
+                dict(good, size=0),
+            ]:
+                res.raw.read.return_value = json.dumps([bad]).encode()
+                res.links = {"next": {"url": "https://example.org/"}}
+                with self.assertRaises(ai.Unavailable):
+                    demos._aptos_source(item)
+            self.assertEqual(get.call_count, 4)
+            res.links = {
+                "next": {
+                    "url": demos._APTOS_TREE.replace(
+                        "data/train_images", "data%2Ftrain_images"
+                    )
+                    + "?cursor=page2"
+                }
+            }
+            res.raw.read.side_effect = [b"[]", json.dumps([good]).encode()]
+            self.assertTrue(demos._aptos_source(item).endswith("/" + path))
+            self.assertEqual(get.call_count, 6)
+
+    def test_scores_only_recorded_report(self):
+        with patch.object(demos, "photo", side_effect=AssertionError):
+            r = demos.ensure_report(demos.examples()[1])
+        doc = PdfReader(io.BytesIO(base64.b64decode(r["pdf"])))
+        self.assertFalse(any(page.images for page in doc.pages))
+        self.assertTrue(pdf.flags(r))
+        old = demos.examples()[1]
+        old.update(file="IDRiD_256.jpg", dataset="IDRiD")
+        with self.assertRaises(ai.Unavailable):
+            demos.record_photo(old)
+
     def test_untrusted_photo_fails_closed(self):
         demos.photo_bytes.cache_clear()
         ctx = MagicMock()
@@ -118,7 +169,7 @@ class Examples(unittest.TestCase):
     @unittest.skipUnless(
         all((ai.CACHE / n).exists() for n in ai.SIZES)
         and all(
-            (ai.CACHE / "demo-photos" / (e["name"] + ".jpg")).exists()
+            (ai.CACHE / "demo-photos" / demos.filename(e)).exists()
             for e in demos.EXAMPLES
         ),
         "Requires private models and locally verified examples",
@@ -149,9 +200,26 @@ class Examples(unittest.TestCase):
                 for key in ("scores", "review"):
                     for left, right in zip(row[key], r[key]):
                         self.assertAlmostEqual(left, right, places=5)
+                if i == 1:
+                    self.assertIn(
+                        "Both models rank Mild DR first.", [e.value for e in t.markdown]
+                    )
+                    self.assertFalse(
+                        set(row["eyes"]["Right"])
+                        & {"overlay", "explanation", "preview"}
+                    )
+                    self.assertFalse(t.get("imgs"))
                 for record in (demos.ensure_report(r), row):
                     doc = PdfReader(io.BytesIO(base64.b64decode(record["pdf"])))
                     self.assertEqual(len(doc.pages), 7)
+                    if i == 1:
+                        self.assertFalse(any(page.images for page in doc.pages))
+                        self.assertIn("Inconclusive", doc.pages[0].extract_text())
+                        self.assertIn(
+                            "Both models rank Mild DR first.",
+                            doc.pages[2].extract_text(),
+                        )
+                        self.assertIn("46.2%", doc.pages[2].extract_text())
                     self.assertIn(
                         r["dataset"] + " reference " + str(i),
                         doc.pages[0].extract_text(),

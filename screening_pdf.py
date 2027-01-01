@@ -26,14 +26,35 @@ def top(v):
     return v.index(max(v))
 
 
+MIN_SCORE = 0.60
+MIN_LEAD = 0.15
+
+
+def scores_only(record):
+    return bool(record.get("demo") and record.get("dataset") == "APTOS")
+
+
+def agreement(result):
+    """Describe model rankings without using the dataset label or changing triage."""
+    if top(result["scores"]) != top(result["review"]):
+        return "The two models rank different grades first."
+    return "Both models rank " + NAMES[top(result["scores"])] + " first."
+
+
 def flags(result):
     reasons = []
     if top(result["scores"]) != top(result["review"]):
         reasons.append("The two models disagree on the top grade.")
     for key, label in [("scores", "Consensus"), ("review", "Mild review")]:
         first, second = sorted(result[key], reverse=True)[:2]
-        if first < 0.60 or first - second < 0.15:
-            reasons.append(label + " has a low top score or a narrow lead.")
+        if first < MIN_SCORE:
+            reasons.append(
+                f"{label} has a low top score ({first:.1%}, minimum {MIN_SCORE:.0%})."
+            )
+        if first - second < MIN_LEAD:
+            reasons.append(
+                f"{label} has a narrow lead ({100 * (first - second):.1f} points, minimum {100 * MIN_LEAD:.0f})."
+            )
     return " ".join(reasons)
 
 
@@ -221,7 +242,11 @@ def examination_rows(p, r):
         ),
         (
             "Processing permission",
-            "Public demo image" if r["demo"] else "Confirmed for this submission",
+            "Server-only demo image"
+            if scores_only(r)
+            else "Public demo image"
+            if r["demo"]
+            else "Confirmed for this submission",
         ),
     ]
 
@@ -266,7 +291,13 @@ def report(
     if r.get("demo") and "reference_grade" in r:
         i = r["reference_grade"]
         kind = "RECORDED" if r.get("recorded") else "LIVE"
-        source = "DDR" if r.get("dataset") == "DDR" else "IDRiD"
+        source = (
+            "APTOS"
+            if scores_only(r)
+            else "DDR"
+            if r.get("dataset") == "DDR"
+            else "IDRiD"
+        )
         label = f"DEMO  /  {kind}  /  {source} reference {i} - {NAMES[i]}"
     buf = BytesIO()
     c = Canvas(buf, pagesize=A4, pageCompression=1)
@@ -316,14 +347,18 @@ def report(
             text(
                 40,
                 21,
-                "OIA-DDR - T. Li et al., Information Sciences (2019) - doi.org/10.1016/j.ins.2019.06.011 - CC BY-NC-SA 4.0 - adapted views, fictional profile"
+                "APTOS 2019 - Aravind Eye Hospital - Academic demonstration - Source photograph withheld - Fictional profile and eye label"
+                if source == "APTOS"
+                else "OIA-DDR - T. Li et al., Information Sciences (2019) - doi.org/10.1016/j.ins.2019.06.011 - CC BY-NC-SA 4.0 - adapted views, fictional profile"
                 if source == "DDR"
                 else "IDRiD - P. Porwal, S. Pachade & M. Kokare - doi.org/10.21227/H25W98 - CC BY 4.0 - resized views - fictional profile and eye label",
                 7,
                 gray,
             )
             c.linkURL(
-                "https://creativecommons.org/licenses/by-nc-sa/4.0/"
+                "https://www.kaggle.com/c/aptos2019-blindness-detection/rules"
+                if source == "APTOS"
+                else "https://creativecommons.org/licenses/by-nc-sa/4.0/"
                 if source == "DDR"
                 else "https://creativecommons.org/licenses/by/4.0/",
                 (40, 16, 550, 29),
@@ -530,13 +565,60 @@ def report(
         examination_rows(p, r),
         30,
     )
-    page(3, "Retinal image analysis")
+    page(3, "Reading the model scores" if scores_only(r) else "Retinal image analysis")
     if not isinstance(original, dict):
         original = {r["eye"]: original}
         enhanced = {r["eye"]: enhanced}
     y = 671
     for side, v in by_eye.items():
         text(42, y, side + " eye", 14, teal, True)
+        if scores_only(r):
+            y = body(
+                y - 27,
+                "This academic demo keeps the APTOS photograph and image layers on the server. The scores below come from the same grading models used for uploads.",
+                size=11,
+            )
+            y = section(y - 34, "Model agreement")
+            y = body(y - 7, agreement(v), size=11)
+            rows = []
+            for key, title in [("scores", "Consensus"), ("review", "Mild review")]:
+                values = v[key]
+                first, second = sorted(values, reverse=True)[:2]
+                rows.append(
+                    (
+                        title,
+                        f"{NAMES[top(values)]} at {first:.1%}. Lead over the next grade is {100 * (first - second):.1f} points.",
+                    )
+                )
+            y = table(y - 12, rows, 35)
+            y = section(y - 34, "Screening status")
+            y = body(
+                y - 7,
+                "Inconclusive. " + flags(v)
+                if flags(v)
+                else "Model estimate requires clinician review.",
+                size=11,
+            )
+            y = body(
+                y - 10,
+                f"The two models must agree. Each must score at least {MIN_SCORE:.0%} and lead the next grade by at least {100 * MIN_LEAD:.0f} percentage points.",
+                size=10,
+            )
+            q = v["quality"]
+            y = (
+                table(
+                    y - 24,
+                    [
+                        ("Input dimensions", f"{q['width']} x {q['height']} pixels"),
+                        (
+                            "Technical checks",
+                            f"Colour coverage {q['coverage']}%  /  Contrast {q['contrast']}  /  Fine edges {q['edge_percent']}%",
+                        ),
+                    ],
+                )
+                - 24
+            )
+            continue
         tiles = [
             ("Original photo", original[side]),
             ("Contrast preview", enhanced[side]),
@@ -614,7 +696,9 @@ def report(
         )
     body(
         min(y, 310),
-        "Cyan and amber show red spot candidates. Teal shows sensitivity to masking parts of the image. The previews do not change either grade. Review original photographs independently.",
+        "See page 4 for every score. The dataset label is shown for teaching. It plays no role in the model calculation."
+        if scores_only(r)
+        else "Cyan and amber show red spot candidates. Teal shows sensitivity to masking parts of the image. The previews do not change either grade. Review original photographs independently.",
         size=10,
     )
     page(4, "Detailed AI assessment")
@@ -639,7 +723,7 @@ def report(
         y -= 250
     body(
         y - 4,
-        "Model version 3.1 portable   /   RetinaAI web 5.2. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
+        "Model version 3.1 portable   /   RetinaAI web 5.2.2. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
         size=10,
     )
     page(5, "Result interpretation")

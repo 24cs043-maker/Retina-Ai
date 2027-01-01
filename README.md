@@ -1,26 +1,28 @@
-# RetinaAI 5.2.1
+# RetinaAI 5.2.2
 
 [Open the screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Project and benchmarks](https://24cs043-maker.github.io/Retina-Ai/) · [Model evaluation](RELEASE31.md)
 
 This non-commercial research project cannot confirm or rule out disease. Use only authorized de-identified photographs and fictional records. Independent professional review is essential. Do not use for patient care.
 
-## V5.2.1 demonstration visits
+## V5.2.2 demonstration visits
 
 Home and Screening offer five fictional profiles. Choose a profile, check the example answers, then choose **Continue to images → Analyze image**. To review previously recorded readings, open History or Analytics and choose **Demo only**. **My records** hides demos. The last 20 demo runs stay within the current tab, outside staff records, encrypted backups and benchmark calculations. Download the individual PDFs or export a demo profile from Patients.
 
-Four photos come from the public [IDRiD dataset](https://doi.org/10.21227/H25W98) by Prasanna Porwal, Samiksha Pachade and Manesh Kokare, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reports resize and enhance the images for display. All profile details, eye labels and visit dates are illustrative. The image labels are separate from the scores and do not enter the prediction function.
+Three photos come from the public [IDRiD dataset](https://doi.org/10.21227/H25W98) by Prasanna Porwal, Samiksha Pachade and Manesh Kokare, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Reports resize and enhance the images for display. All profile details, eye labels and visit dates are illustrative. The image labels are separate from the scores and do not enter the prediction function.
 
 | Profile | Teaching photo | Reference grade |
 |---|---|---|
 | Asha | IDRiD_238 | 0 · No DR |
-| Kiran | IDRiD_256 | 1 · Mild |
+| Kiran | APTOS 2019 · server only | 1 · Mild |
 | Meera | IDRiD_003 | 2 · Moderate |
 | Ravi | DDR test 007-6276-300 | 3 · Severe |
 | Tara | IDRiD_007 | 4 · Proliferative |
 
+Kiran’s case uses the [APTOS 2019 Blindness Detection](https://www.kaggle.com/c/aptos2019-blindness-detection/rules) training set from Aravind Eye Hospital for noncommercial education. The server checks a pinned image against its checksum and runs both classifiers independently. Visitors receive scores and a seven-page report with a score comparison on page 3. This case omits the original photo, previews, overlays and image downloads. Do not commit the image or put it in a public archive. For authorized local use, the private cache filename is `demo-photos/aptos-teaching.png`.
+
 Ravi’s severe case comes from [OIA-DDR](https://github.com/nkicsl/DDR-dataset) by Tao Li, Yingqi Gao, Kai Wang, Song Guo, Hanruo Liu and Hong Kang. See [Diagnostic Assessment of Deep Learning Algorithms for Diabetic Retinopathy Screening](https://doi.org/10.1016/j.ins.2019.06.011), Information Sciences 501 (2019), pp. 511–522. The photograph and its adapted views are under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Use them only for noncommercial purposes.
 
-These are selected teaching cases. The four IDRiD images come from the training split. The DDR case was selected after examining predictions on the published test split. Keep all five out of independent evaluation. Kiran's mild example demonstrates model disagreement. A clear grade requires agreement, a score of at least 60% from each classifier and a lead of at least 15 percentage points over each runner-up. The same rules apply to uploads. Scores in `demo_readings.json` come from the 3.1 portable model on unmodified JPEGs. The server verifies the length and SHA-256 of each pinned photo from the IDRiD archive or [DDR mirror](https://huggingface.co/datasets/ctmedtech/DDR-dataset). It can also read these exact files from a private `demo-photos/` folder alongside the app or in the model cache. With no photo access, recorded scores remain visible and new image analysis stops.
+These are selected teaching cases. The three IDRiD images come from the training split. The DDR case was selected after examining predictions on the published test split. Keep all five out of independent evaluation. Kiran’s example shows why two matching top grades can still yield an inconclusive result. A clear grade requires agreement, a score of at least 60% from each classifier and a lead of at least 15 percentage points over each runner-up. The same rules apply to uploads. Scores in `demo_readings.json` come from the 3.1 portable model on unmodified JPEG or PNG files. The server verifies the length and SHA-256 of each pinned photo from the IDRiD archive, the APTOS research dataset or [DDR mirror](https://huggingface.co/datasets/ctmedtech/DDR-dataset). It can also read these exact files from a private `demo-photos/` folder alongside the app or in the model cache. With no photo access, recorded scores remain visible and new image analysis stops.
 
 The sticky menu preserves the Streamlit session. Phone layouts put the seven page links in two rows. The GitHub Pages landing page also keeps its links visible.
 

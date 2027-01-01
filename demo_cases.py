@@ -1,4 +1,4 @@
-"""Five fictional profiles with selected public fundus photographs. No patient store access."""
+"""Five fictional profiles with selected research examples. No patient store access."""
 
 import base64
 import hashlib
@@ -6,12 +6,64 @@ import json
 from copy import deepcopy
 from functools import lru_cache
 
+import re
 import requests
 from PIL import ImageOps
 from urllib3.exceptions import HTTPError
 
 import private_inference as ai
 import screening_pdf as pdf
+
+APTOS_CREDIT = (
+    "[APTOS 2019](https://www.kaggle.com/c/aptos2019-blindness-detection/rules) · "
+    "Aravind Eye Hospital and Asia Pacific Tele-Ophthalmology Society · "
+    "Academic use. The source photo stays on the server."
+)
+_APTOS_REPO = "Tejaswini628/aptos-fundus-images"
+_APTOS_REV = "c9ec2efb9c9c1f1af47f53cf7f7eaa7dd9baefc7"
+_APTOS_TREE = f"https://huggingface.co/api/datasets/{_APTOS_REPO}/tree/{_APTOS_REV}/data/train_images"
+
+
+def filename(item):
+    return item["name"] + (".png" if item.get("dataset") == "APTOS" else ".jpg")
+
+
+def _aptos_source(item):
+    """Resolve the pinned research input by checksum. Never return this URL to a visitor."""
+    url = _APTOS_TREE
+    for _ in range(4):
+        with requests.get(
+            url,
+            stream=True,
+            timeout=(5, 12),
+            allow_redirects=False,
+            headers={"Accept-Encoding": "identity"},
+        ) as res:
+            if res.status_code != 200:
+                break
+            data = res.raw.read(1_000_001)
+            if len(data) > 1_000_000:
+                break
+            listing = json.loads(data)
+            if not isinstance(listing, list):
+                break
+            for row in listing:
+                if not isinstance(row, dict) or row.get("size") != item["size"]:
+                    continue
+                lfs = row.get("lfs")
+                path = row.get("path")
+                if (
+                    isinstance(lfs, dict)
+                    and lfs.get("oid") == item["sha"]
+                    and isinstance(path, str)
+                    and re.fullmatch(r"data/train_images/[a-f0-9]{12}\.png", path)
+                ):
+                    return f"https://huggingface.co/datasets/{_APTOS_REPO}/resolve/{_APTOS_REV}/{path}"
+            url = res.links.get("next", {}).get("url", "")
+            if url.partition("?")[0].replace("%2F", "/") != _APTOS_TREE:
+                break
+    raise ai.Unavailable("Research input unavailable.")
+
 
 ARCHIVE = (
     "https://huggingface.co/datasets/MahsaTorki/IDRiD_Dataset/resolve/"
@@ -64,6 +116,8 @@ def label(pid):
 
 
 def credit(entry):
+    if entry.get("dataset") == "APTOS":
+        return APTOS_CREDIT
     return DDR_CREDIT if entry.get("dataset") == "DDR" else CREDIT
 
 
@@ -80,7 +134,7 @@ def examples():
     for key, p in PROFILES.items():
         i = p["grade"]
         entry = EXAMPLES[i]
-        v = dict(deepcopy(entry["reading"]), file=entry["name"] + ".jpg")
+        v = dict(deepcopy(entry["reading"]), file=filename(entry))
         r = dict(
             id=entry["sha"][:12],
             patient=key,
@@ -101,7 +155,7 @@ def examples():
             scores=v["scores"],
             review=v["review"],
             fundus=v["fundus"],
-            version="5.2.1",
+            version="5.2.2",
         )
         r["priority"] = pdf.guidance(r)[0]
         rows.append(r)
@@ -114,21 +168,33 @@ def verified(raw, entry):
 
 @lru_cache(maxsize=5)
 def photo_bytes(pid):
-    # Only immutable public examples may enter this cache. No credential or visitor data.
+    # Only immutable research examples may enter this cache. No credential or visitor data.
     item = EXAMPLES[PROFILES[pid]["grade"]]
-    filename = item["name"] + ".jpg"
+    photo_name = filename(item)
     for root in (ai.ROOT / "demo-photos", ai.CACHE / "demo-photos"):
         try:
-            with (root / filename).open("rb") as stream:
+            with (root / photo_name).open("rb") as stream:
                 raw = stream.read(item["size"] + 1)
             if verified(raw, item):
                 return raw
         except OSError:
             continue
-    # Only source-controlled paths are used. Read exactly one bounded public photo.
+    # Only source-controlled paths are used. Read exactly one bounded photo.
     headers = {"Accept-Encoding": "identity"}
-    if item.get("dataset") == "DDR":
-        url = DDR_ROOT + item["partition"] + "/" + filename
+    if item.get("dataset") == "APTOS":
+        try:
+            url = _aptos_source(item)
+        except (
+            requests.RequestException,
+            OSError,
+            HTTPError,
+            ValueError,
+            ai.Unavailable,
+        ):
+            raise ai.Unavailable("Research input unavailable.") from None
+        status = 200
+    elif item.get("dataset") == "DDR":
+        url = DDR_ROOT + item["partition"] + "/" + photo_name
         status = 200
     else:
         # These IDRiD members are stored without compression. Reject a whole archive.
@@ -152,7 +218,7 @@ def photo(pid):
 
 def record_photo(r):
     item = EXAMPLES[PROFILES[r["patient"]]["grade"]]
-    if r.get("file") != item["name"] + ".jpg":
+    if r.get("file") != filename(item):
         raise ai.Unavailable("The demo photograph has changed.")
     return photo(r["patient"])
 
@@ -162,8 +228,11 @@ def ensure_report(r):
         if not r.get("recorded") or not r.get("demo"):
             raise ValueError("Missing screening report")
         p = PROFILES[r["patient"]]
-        im = ImageOps.contain(record_photo(r), (820, 820))
-        data = pdf.report(r, im, ImageOps.autocontrast(im, cutoff=1), p)
+        if pdf.scores_only(r):
+            data = pdf.report(r, {}, {}, p)
+        else:
+            im = ImageOps.contain(record_photo(r), (820, 820))
+            data = pdf.report(r, im, ImageOps.autocontrast(im, cutoff=1), p)
         r["pdf"] = base64.b64encode(data).decode()
     return r
 

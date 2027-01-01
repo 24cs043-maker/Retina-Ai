@@ -483,7 +483,7 @@ def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
         st.html(
-            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.2.1</div>
+            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.2.2</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
         <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>"""
         )
@@ -643,6 +643,7 @@ def scores(r):
         with col.container(border=True):
             st.write("**" + side + " eye**  ·  " + result)
             if r.get("demo"):
+                st.write(pdf.agreement(v))
                 st.caption(
                     f"Consensus · {NAMES[score_index(v['scores'])]} {max(v['scores']):.1%}  |  "
                     f"Mild review · {NAMES[score_index(v['review'])]} {max(v['review']):.1%}"
@@ -1172,6 +1173,7 @@ def predict():
         st.caption(
             "Spot review needs 768 px per side. Check names and text on each photograph before uploading."
         )
+    restricted = demo and demos.EXAMPLES[person["grade"]].get("dataset") == "APTOS"
     if demo:
         try:
             with st.spinner("Loading verified demo photograph…"):
@@ -1184,7 +1186,7 @@ def predict():
                 st.rerun()
             return
         entry = demos.EXAMPLES[person["grade"]]
-        inputs[eye] = (entry["name"] + ".jpg", entry["sha"])
+        inputs[eye] = (demos.filename(entry), entry["sha"])
     else:
         photos, inputs = visit.photos(exam, sides)
         if not photos:
@@ -1205,11 +1207,16 @@ def predict():
             )
             return
         contrast, colour = q["contrast"], q["coverage"]
-        small[side] = ImageOps.contain(im, (820, 820))
-        better[side] = ImageOps.autocontrast(small[side], cutoff=1)
-        a, b = st.columns(2)
-        a.image(small[side], caption=side + " · Original", width="stretch")
-        b.image(better[side], caption=side + " · Enhanced preview", width="stretch")
+        if restricted:
+            st.info(
+                "Verified APTOS photograph ready. Choose Analyze image to run both models on the server. This teaching case shows scores and a report without sharing the photograph or overlays."
+            )
+        else:
+            small[side] = ImageOps.contain(im, (820, 820))
+            better[side] = ImageOps.autocontrast(small[side], cutoff=1)
+            a, b = st.columns(2)
+            a.image(small[side], caption=side + " · Original", width="stretch")
+            b.image(better[side], caption=side + " · Enhanced preview", width="stretch")
         st.caption(
             f"{im.width} × {im.height} px   ·   Green channel contrast {contrast}   ·   Retinal colour coverage {colour}%"
         )
@@ -1285,9 +1292,11 @@ def predict():
                     ai.grade(model, im),
                     file=inputs[side][0],
                     image_digest=hashes[side] if not demo else inputs[side][1],
-                    preview=thumbnail(small[side]),
                 )
                 v = results[side]
+                if restricted:
+                    continue
+                v["preview"] = thumbnail(small[side])
                 progress.progress(
                     0.2 + 0.3 * sides.index(side),
                     text=side
@@ -1314,7 +1323,7 @@ def predict():
         r = {
             **{k: results[sides[0]][k] for k in ("scores", "review", "fundus")},
             "created": records.now(),
-            "version": "5.2.1",
+            "version": "5.2.2",
             "eyes": results,
             "id": uuid.uuid4().hex[:12],
             "file": " / ".join(x[0] for x in inputs.values()),
@@ -1414,6 +1423,11 @@ def result_panel(exam, sides, demo):
         st.caption(
             "Retaking creates a new visit with the same answers. It keeps the existing report."
         )
+    if pdf.scores_only(r):
+        st.caption(
+            "The APTOS image stays on the server. Page 3 of the report compares both models’ scores and the screening thresholds."
+        )
+        return
     if not demo and st.button("Retake photographs"):
         visit.clear_files()
         clear_result()
@@ -2373,7 +2387,7 @@ def analytics():
             )
             st.subheader("Demo readings")
             st.caption(
-                "Reference grades from IDRiD and DDR · Repeat runs count as additional visits"
+                "Reference grades from IDRiD, APTOS and DDR · Repeat runs count as additional visits"
             )
             counts = [
                 sum(r["reference_grade"] == i for r in demo_rows) for i in range(5)
@@ -2593,7 +2607,7 @@ def information():
 
 def about():
     title(
-        "RetinaAI 5.2.1",
+        "RetinaAI 5.2.2",
         "About the project",
         "A non-commercial student research project for exploring diabetic retinopathy grading.",
     )
@@ -2606,8 +2620,9 @@ def about():
     )
     st.markdown(demos.CREDIT)
     st.markdown(demos.DDR_CREDIT)
+    st.markdown(demos.APTOS_CREDIT)
     st.write(
-        "Five selected IDRiD and DDR photographs illustrate reference grades 0–4. Names, ages, history and eye labels are fictional. The photo guide uses a CC0 image by Mikael Häggström from scikit-image. The background is an illustration."
+        "Five selected IDRiD, APTOS and DDR photographs illustrate reference grades 0–4. Names, ages, history and eye labels are fictional. The photo guide uses a CC0 image by Mikael Häggström from scikit-image. The background is an illustration."
     )
     st.markdown(
         f"[Documentation]({REPO}#readme) · [Source code]({REPO}) · [Project issues]({REPO}/issues) · [Data credits]({REPO}/blob/main/gpu/CREDITS.md)"
