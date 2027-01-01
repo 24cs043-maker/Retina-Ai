@@ -1,4 +1,4 @@
-"""Fetch or check only the fixed public inputs for the local 3.0 experiments."""
+"""Fetch or check only the fixed public inputs for the local Patch experiments."""
 
 from pathlib import Path
 import argparse

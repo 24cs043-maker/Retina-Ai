@@ -78,7 +78,7 @@ def analytics():
         st.dataframe(
             pd.read_csv(MODEL_DIR / "fundus/FINAL_FUNDUS_VALIDATION_REPORT.csv")
         )
-        st.caption("V2 lesion evaluation is separate from the bundled U-Net weights.")
+        st.caption("research lesion evaluation is separate from the bundled U-Net weights.")
         st.dataframe(
             pd.read_csv(MODEL_DIR / "segmentation/lesion_segmentation_v2_test.csv")
             .groupby("Lesion")[["Dice", "IoU"]]

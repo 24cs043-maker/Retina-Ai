@@ -14,10 +14,10 @@ NAMES = {
     "fdr": "FDR26 · external",
 }
 MODELS = {
-    "spatial": "2.2 Spatial",
-    "multi": "2.2 Three-source",
-    "pilot": "2.3 DDR pilot",
-    "combined": "2.4 Combined",
+    "spatial": "Spatial",
+    "multi": "Spatial Three-source",
+    "pilot": "DDR pilot",
+    "combined": "Fusion",
 }
 
 
@@ -33,7 +33,7 @@ def results_page():
     import pandas as pd
 
     scores = load()
-    st.subheader("Combined grading · 2.4")
+    st.subheader("Combined grading · Fusion")
     st.caption(
         "Three frozen networks contribute to the final grade. The combination was fitted on 6,436 validation images. Every grader below sees the same test photos."
     )
@@ -74,7 +74,7 @@ def results_page():
     st.warning(
         "Research only. The combined grader can miss mild disease. These benchmarks have been examined before and do not establish clinical safety."
     )
-    with st.expander("Compare grades and errors · 2.4"):
+    with st.expander("Compare grades and errors · Fusion"):
         reportset = {
             **NAMES,
             "ddr_filtered": "DDR · eight possible near-matches excluded",
@@ -105,7 +105,7 @@ def results_page():
             f"Sensitivity {selected['sensitivity']:.2%} · Specificity {selected['specificity']:.2%} · ROC AUC {selected['roc_auc']:.3f}"
         )
         st.download_button(
-            "Download 2.4 grading comparisons",
+            "Download Fusion grading comparisons",
             json.dumps(scores, indent=2),
             "retinaai24_grading.json",
         )
@@ -115,9 +115,9 @@ def results_page():
     rows = []
     for k, row in new.items():
         for title, d in [
-            ("2.2", old[k]["test"]["previous"]),
-            ("2.3", old[k]["test"]["selected"]),
-            ("2.4", row["test"]),
+            ("Spatial", old[k]["test"]["previous"]),
+            ("Pilot", old[k]["test"]["selected"]),
+            ("Fusion", row["test"]),
         ]:
             rows.append(
                 {

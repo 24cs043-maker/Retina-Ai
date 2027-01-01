@@ -39,7 +39,7 @@ def run(root):
         if not ps:
             raise ValueError("Missing test images")
         x, y = measure(ps, [ai.STANDARD_LIMITS, ai.TINY_LIMITS])
-        out[dataset] = {"images": len(ps), "V4.2": summary(x), "V5 view": summary(y)}
+        out[dataset] = {"images": len(ps), "Standard": summary(x), "Tiny spots": summary(y)}
     return out
 
 

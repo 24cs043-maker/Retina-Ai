@@ -1,4 +1,4 @@
-"""3.1 recheck of small lesion candidates. Every mark is a research proposal."""
+"""Refined recheck of small lesion candidates. Every mark is a research proposal."""
 
 import cv2, numpy as np, json
 from utils.encoder31 import DIR
@@ -57,7 +57,7 @@ def select(lab, f, s, rule):
 
 def limit(lab, f, s, rule, peak, i):
     keep = select(lab, f, s, rule)
-    # Rank isolated additions independently from the 3.0 detector.
+    # Rank isolated additions independently from the Patch detector.
     if i == 1:
         ids = np.flatnonzero((f[:, 4] < 0.5) & (s >= rule[2]))
         reject = np.zeros(len(f) + 1, bool)

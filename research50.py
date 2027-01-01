@@ -6,10 +6,10 @@ import pandas as pd
 
 
 def comparison(docs):
-    report = json.loads((docs / "research50.json").read_text())
-    st.subheader("V5.0 · What changed")
+    report = json.loads((docs / "comparison.json").read_text())
+    st.subheader("Tiny spot comparison")
     st.write(
-        "Try Explore tiny spots · V5 in the image explorer after analysis. This optional layer changes the highlights only. Your grade and PDF still use the original models."
+        "Try Explore tiny spots in the image explorer after analysis. This optional layer changes the highlights only. Your grade and PDF still use the original models."
     )
     st.caption(
         "92 annotated photographs from DDR and IDRiD. Tiny means 1–6 pixels at 512 × 512. Matching requires overlap, with each region counted at most once. Both settings miss spots and highlight unrelated structures."
@@ -34,8 +34,8 @@ def comparison(docs):
     )
     st.download_button(
         "Download research comparison",
-        (docs / "research50.csv").read_bytes(),
-        "RetinaAI-V5-comparison.csv",
+        (docs / "comparison.csv").read_bytes(),
+        "RetinaAI-V1.0-comparison.csv",
         "text/csv",
         on_click="ignore",
     )

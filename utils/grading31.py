@@ -1,4 +1,4 @@
-"""The same 3.1 scoring equations run in Python and in the exported browser graph."""
+"""The same Refined scoring equations run in Python and in the exported browser graph."""
 
 import json
 import numpy as np
@@ -8,7 +8,7 @@ from utils.fusion import sha, identities
 from config import DR_CLASSES
 
 MANIFEST = DIR / "grading.json"
-OPTIONS31 = {"focus31": "3.1 Consensus", "mild31": "3.1 Mild review"}
+OPTIONS31 = {"focus31": "Consensus", "mild31": "Mild review"}
 
 
 def heads(f, d):
@@ -29,7 +29,7 @@ def score(pool, rule):
 
 def load(version):
     if sha(MANIFEST) != version:
-        raise ValueError("3.1 manifest changed")
+        raise ValueError("Refined manifest changed")
     d = json.loads(MANIFEST.read_text())
     path = DIR / "heads.npz"
     if (
@@ -38,7 +38,7 @@ def load(version):
         or d["classes"] != DR_CLASSES
         or d["clinical_validation"] is not False
     ):
-        raise ValueError("Invalid 3.1 model or weights")
+        raise ValueError("Invalid Refined model or weights")
     with np.load(path, allow_pickle=False) as z:
         return d, dict(z)
 
@@ -61,13 +61,13 @@ def predict_image(im, version, mode):
         p = pred[0]
         d = dict(
             names=[
-                "2.8 Ensemble",
-                "2.8 Mild review",
-                "3.0 Balanced",
-                "3.0 Mild review",
-                "3.1 Consensus",
-                "3.1 Mild review",
-                "2.7 Hierarchical",
+                "Ensemble",
+                "Ensemble Mild review",
+                "Balanced",
+                "Balanced mild review",
+                "Consensus",
+                "Mild review",
+                "Ordinal Hierarchical",
             ],
             rules={mode: rule},
         )

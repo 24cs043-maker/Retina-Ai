@@ -146,7 +146,7 @@ def make_pdf(patient, case, result, review, refs, language=None, code=None):
 def _render(patient, case, result, review, refs, language, code):
     b = io.BytesIO()
     c = Canvas(b, pagesize=(595, 842), invariant=1)
-    c.setTitle("RetinaAI | Screening " + case["screening_id"])
+    c.setTitle("RetinaAI V1.0 | Screening " + case["screening_id"])
     labels = LANG[language or "English"]
     for script in {v[0] for v in LANG.values()}:
         name = "NotoSans" + script
@@ -183,8 +183,8 @@ def _render(patient, case, result, review, refs, language, code):
     def header(title):
         c.setFillColor(HexColor(TEAL))
         c.rect(0, 833, 595, 9, fill=1, stroke=0)
-        text(38, 790, "RetinaAI", 20, TEAL, True)
-        text(148, 793, "RESEARCH   /   RETINAL SCREENING", 9, GRAY, True)
+        text(38, 790, "RetinaAI V1.0", 17, TEAL, True)
+        text(183, 793, "RESEARCH   /   RETINAL SCREENING", 9, GRAY, True)
         text(418, 793, case["screening_date"], 11, GRAY)
         text(38, 744, title, 22, INK, not language, native if language else None, w=440)
         text(38, 713, patient["full_name"], 14, w=265)
@@ -530,13 +530,13 @@ def _render(patient, case, result, review, refs, language, code):
                 if any(
                     tag in k
                     for tag in (
-                        "2.6",
-                        "2.4",
-                        "2.3",
-                        "3.0 patches",
-                        "3.0 red patches",
-                        "3.1 recheck",
-                        "3.0 Tiny review",
+                        "Region",
+                        "Fusion",
+                        "Pilot",
+                        "Local patches",
+                        "Red patches",
+                        "Refined recheck",
+                        "Patch Tiny review",
                         "Occlusion",
                         "Integrated gradients",
                         "Grad-CAM",
@@ -550,15 +550,15 @@ def _render(patient, case, result, review, refs, language, code):
                     i
                     for i, tag in enumerate(
                         (
-                            "3.0 patches",
-                            "3.1 recheck",
-                            "3.0 Tiny review",
+                            "Local patches",
+                            "Refined recheck",
+                            "Patch Tiny review",
                             "Occlusion",
-                            "3.0 red patches",
-                            "2.6 candidates",
-                            "2.6",
+                            "Red patches",
+                            "Region candidates",
+                            "Region",
                             "Occlusion",
-                            "2.4 red",
+                            "Fusion red",
                             "Integrated",
                             "",
                         )
@@ -573,11 +573,11 @@ def _render(patient, case, result, review, refs, language, code):
                     668,
                     "UNCONFIRMED CANDIDATES   /   "
                     + (
-                        "3.1"
+                        "Refined"
                         if e.get("recheck_counts")
-                        else "3.0"
+                        else "Patch"
                         if e.get("patch_counts")
-                        else "2.6"
+                        else "Region"
                     ),
                     10,
                     TEAL,
@@ -611,9 +611,9 @@ def _render(patient, case, result, review, refs, language, code):
                     text(
                         38,
                         583,
-                        "2.8 Ensemble   "
+                        "Ensemble   "
                         + pair["local28"]
-                        + "     /     2.8 Mild review   "
+                        + "     /     Ensemble Mild review   "
                         + pair["early28"],
                         11,
                         TEAL,

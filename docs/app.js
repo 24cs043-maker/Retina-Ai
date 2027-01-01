@@ -31,7 +31,7 @@ function row(to,values){
  const line=$(to).insertRow();
  for(const v of values)line.insertCell().textContent=v;
 }
-fetch('./bench.json').then(r=>r.json()).then(d=>{
+fetch('./bench.json?release=1.0').then(r=>r.json()).then(d=>{
  d.grading.forEach(r=>row('numbers',r));d.lesions.forEach(r=>row('tiny',r));
 }).catch(()=>row('numbers',['Cannot load results. Open the comparison CSV.']));
 
@@ -51,9 +51,9 @@ disk.onkeydown=e=>{
  keyLens();
 };
 
-fetch('./research50.json').then(r=>r.json()).then(d=>{
+fetch('./comparison.json?release=1.0').then(r=>r.json()).then(d=>{
  d.spots.forEach(v=>row('spot50',v));
  for(const [set,rows] of Object.entries(d.grading)){
    for(const v of rows)row('grades50',[set,...v]);
  }
-}).catch(()=>row('grades50',['Open the V5 comparison CSV for results.']));
+}).catch(()=>row('grades50',['Open the model comparison CSV for results.']));

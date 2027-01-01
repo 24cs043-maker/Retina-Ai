@@ -82,7 +82,7 @@ class CombinedTests(unittest.TestCase):
         screen(images, study="fusion", study_masks="fusion")
         self.assertEqual(analyze.call_args.args[1], FUSION)
         self.assertEqual(analyze.call_args.args[5], "fusion")
-        self.assertIn("Combined 2.4", summarize.call_args.args[1])
+        self.assertIn("Combined Fusion", summarize.call_args.args[1])
         with self.assertRaises(ValueError):
             screen(images, lite=True, study="fusion")
 

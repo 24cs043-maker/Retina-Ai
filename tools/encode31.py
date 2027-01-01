@@ -1,4 +1,4 @@
-"""Extract extra transfer features from the audited 3.0 image order."""
+"""Extract extra transfer features from the audited Patch image order."""
 
 import argparse
 from pathlib import Path

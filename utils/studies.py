@@ -165,19 +165,19 @@ def render_study(view, result, source=None, fusion=False, verify=False, patch30=
                         z.astype("uint8"), view.size, interpolation=cv2.INTER_NEAREST
                     )
                     checked = overlay(checked, up, COLORS[name])
-                    result["layers"][name + " · 3.1 recheck"] = jpeg(
+                    result["layers"][name + " · Refined recheck"] = jpeg(
                         overlay(view, up, COLORS[name])
                     )
                 for name, z in patch.get("extended", {}).items():
                     up = cv2.resize(
                         z.astype("uint8"), view.size, interpolation=cv2.INTER_NEAREST
                     )
-                    result["layers"][name + " · 3.1 Extended"] = jpeg(
+                    result["layers"][name + " · Refined Extended"] = jpeg(
                         overlay(view, up, COLORS[name])
                     )
                 if result["recheck_counts"]:
-                    result["layers"]["3.1 recheck"] = jpeg(checked)
-                    result["study_models"]["3.1 recheck"] = digest(
+                    result["layers"]["Refined recheck"] = jpeg(checked)
+                    result["study_models"]["Refined recheck"] = digest(
                         ROOT / "v31/review.json"
                     )[:12]
                 result["patch_points"] = patch["points"]
@@ -194,11 +194,11 @@ def render_study(view, result, source=None, fusion=False, verify=False, patch30=
                     up = cv2.resize(
                         z.astype("uint8"), view.size, interpolation=cv2.INTER_NEAREST
                     )
-                    result["layers"][name + " · 3.0 Tiny review"] = jpeg(
+                    result["layers"][name + " · Patch Tiny review"] = jpeg(
                         overlay(view, up, COLORS[name])
                     )
                     review_image = overlay(review_image, up, COLORS[name])
-                result["layers"]["3.0 Tiny review"] = jpeg(review_image)
+                result["layers"]["Patch Tiny review"] = jpeg(review_image)
                 result["study_models"]["Tiny review"] = digest(ROOT / "v30/tiny.json")[
                     :12
                 ]
@@ -213,16 +213,16 @@ def render_study(view, result, source=None, fusion=False, verify=False, patch30=
                     up = cv2.resize(
                         z.astype("uint8"), view.size, interpolation=cv2.INTER_NEAREST
                     )
-                    result["layers"][name + " · 3.0 patches"] = jpeg(
+                    result["layers"][name + " · Local patches"] = jpeg(
                         overlay(view, up, COLORS[name])
                     )
                     both30 = overlay(both30, up, COLORS[name])
-                result["layers"]["3.0 red patches"] = jpeg(both30)
-                result["study_models"]["3.0 patches"] = digest(
+                result["layers"]["Red patches"] = jpeg(both30)
+                result["study_models"]["Local patches"] = digest(
                     ROOT / "v30/regions.json"
                 )[:12]
                 result["warnings"].append(
-                    "3.0 candidate maps contain false marks and misses. Scores rank marks within the model and are not probabilities of disease."
+                    "Patch candidate maps contain false marks and misses. Scores rank marks within the model and are not probabilities of disease."
                 )
             if regions:
                 both = view.copy()
@@ -238,34 +238,34 @@ def render_study(view, result, source=None, fusion=False, verify=False, patch30=
                     enlarged = cv2.resize(
                         mask.astype("uint8"), view.size, interpolation=cv2.INTER_NEAREST
                     )
-                    result["layers"][label + " · 2.6 candidates"] = jpeg(
+                    result["layers"][label + " · Region candidates"] = jpeg(
                         overlay(view, enlarged, COLORS[label])
                     )
                     both = overlay(both, enlarged, COLORS[label])
                 result["region_counts"] = counts
-                result["layers"]["2.6 red lesion candidates"] = jpeg(both)
+                result["layers"]["Region red lesion candidates"] = jpeg(both)
                 result["study_models"]["candidate verifier"] = digest(
                     ROOT / "local28/regions.json"
                 )[:12]
                 result["warnings"].append(
-                    "2.6 shows unconfirmed regions. Their counts are separate from grading and from the 2.2 area table. Check for both missed lesions and false marks."
+                    "Region shows unconfirmed regions. Their counts are separate from grading and from the Spatial area table. Check for both missed lesions and false marks."
                 )
             if fused:
                 both = view.copy()
                 for label, m in fused.items():
-                    result["layers"][label + " · 2.4 four views"] = jpeg(
+                    result["layers"][label + " · Fusion four views"] = jpeg(
                         overlay(view, m, COLORS[label])
                     )
                     both = overlay(both, m, COLORS[label])
-                result["layers"]["2.4 red lesions · four views"] = jpeg(both)
+                result["layers"]["Fusion red lesions · four views"] = jpeg(both)
                 result["study_models"]["four views"] = digest(
                     ROOT / "fusion/lesions.json"
                 )[:12]
                 result["warnings"].append(
-                    "Four-view maps are separate. They produced fewer false marks but missed more lesions overall on the 27-image research test. The standard Combined layer and area table retain the original 2.2 masks."
+                    "Four-view maps are separate. They produced fewer false marks but missed more lesions overall on the 27-image research test. The standard Combined layer and area table retain the original Spatial masks."
                 )
             for label, m in review.items():
-                result["layers"][label + " · 2.3 small-region review"] = jpeg(
+                result["layers"][label + " · Pilot small-region review"] = jpeg(
                     overlay(view, m, COLORS[label])
                 )
             if review:
@@ -307,7 +307,7 @@ def studies_page():
     from utils.imaging import decode
 
     st.title(tr("Training results"))
-    st.caption("RetinaAI 3.0   /   Public research benchmarks")
+    st.caption("RetinaAI V1.0   /   Public research benchmarks")
     from utils.benchmarks30 import results_page as release30
 
     release30()
@@ -324,7 +324,7 @@ def studies_page():
     pilot_results()
     results_page()
     st.divider()
-    st.subheader("Archived 2.1 studies")
+    st.subheader("Archived Baseline studies")
     res = json.loads((ROOT / "retina/comparison.json").read_text())
     meta = json.loads((ROOT / "retina/grader_metadata.json").read_text())
     a, b, c = st.columns(3)

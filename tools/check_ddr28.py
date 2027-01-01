@@ -36,7 +36,7 @@ def run(root):
     previous = read(ROOT / "detail/peak_review.json")
     fusion = read(ROOT / "fusion/lesions.json")
     cfg = read(OUT / "regions.json")
-    scores = {k: {"2.4": [], "2.6": []} for k in CHANNELS}
+    scores = {k: {"Fusion": [], "Region": []} for k in CHANNELS}
     for j, path in enumerate(paths):
         x, y = additional(path)
         mean, peak = views(net, x)
@@ -49,7 +49,7 @@ def run(root):
                 previous[k]["rule"],
                 fusion[k]["rule"],
             )
-            for ver, z in [("2.4", old), ("2.6", accepted[k])]:
+            for ver, z in [("Fusion", old), ("Region", accepted[k])]:
                 scores[k][ver].append(counts(z, y[:, :, i]))
         print(j + 1, len(paths), flush=True)
     result = {k: {m: metrics(v) for m, v in rows.items()} for k, rows in scores.items()}

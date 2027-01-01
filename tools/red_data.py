@@ -1,4 +1,4 @@
-"""Prepare aligned IDRiD and DDR photographs, native masks and 2.1 comparison labels."""
+"""Prepare aligned IDRiD and DDR photographs, native masks and Baseline comparison labels."""
 
 from pathlib import Path
 from io import BytesIO

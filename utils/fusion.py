@@ -146,7 +146,7 @@ def predict_image(img, version):
     details = [
         dict(grader=name, grade=DR_CLASSES[i], confidence=float(row[i]))
         for name, i, row in zip(
-            ["2.2 Spatial", "2.3 DDR pilot", "2.2 Three-source"], votes, members
+            ["Spatial", "DDR pilot", "Spatial Three-source"], votes, members
         )
     ]
     mismatch = bool(

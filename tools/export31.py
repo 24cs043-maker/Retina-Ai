@@ -1,4 +1,4 @@
-"""Export matched 3.1 browser research scores. Requires tf2onnx, onnx and onnxruntime."""
+"""Export matched Refined browser research scores. Requires tf2onnx, onnx and onnxruntime."""
 
 import argparse, json
 from pathlib import Path

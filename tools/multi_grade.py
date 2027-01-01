@@ -116,7 +116,7 @@ def train(cache, out):
     f.set_weights(params[2:])
     meta = dict(
         classes=DR_CLASSES,
-        version="2.2",
+        version="Spatial",
         clinical_validation=False,
         sources=SOURCES,
         training_images=len(x) // 2,

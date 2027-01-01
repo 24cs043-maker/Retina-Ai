@@ -1,6 +1,6 @@
-# RetinaAI 2.1 experiments
+# RetinaAI V1.0 experiments
 
-These are archived results. For new models and the active red lesion layers see **EXPERIMENTS22.md**.
+These are archived results. For new models and the active red lesion layers see **EXPERIMENTS.md**.
 
 These are local research runs using public benchmark data. Trained files, test metrics and metadata are in **model/studies**. See **Training results** in the app for the comparisons and downloadable class counts. The seven original Keras archives are unchanged and the original 224-pixel classifier remains selected by default. No model in this package has demonstrated safety for patient care.
 
@@ -51,7 +51,7 @@ The data files remain with their distributors. This package provides a downloade
 
 ## Reproduce from the project root
 
-Use Python 3.12 with requirements.txt installed. The recorded runs used TensorFlow 2.20, Keras 3.16, scikit-learn 1.10 and CPU execution. Training requires more time and memory than inference. Use an empty working directory for each experiment. Keras needs the ImageNet initialization weights cached or available online. The 13 original data files total 845,996,381 bytes. To download only those files add --only retina grading uci disc vessels lesions. The 2.2 manifest also covers APTOS, DDR and FDR26. tools/public_sources.json lists source URLs, revisions where available, file sizes and SHA-256 values. The downloader stops using a file if its bytes differ. No website login is required for these particular inputs as retrieved for this release.
+Use Python 3.12 with requirements.txt installed. The recorded runs used TensorFlow 2.20, Keras 3.16, scikit-learn 1.10 and CPU execution. Training requires more time and memory than inference. Use an empty working directory for each experiment. Keras needs the ImageNet initialization weights cached or available online. The 13 original data files total 845,996,381 bytes. To download only those files add --only retina grading uci disc vessels lesions. The Spatial manifest also covers APTOS, DDR and FDR26. tools/public_sources.json lists source URLs, revisions where available, file sizes and SHA-256 values. The downloader stops using a file if its bytes differ. No website login is required for these particular inputs as retrieved for this release.
 
 ```text
 python -m tools.fetch_public public_data

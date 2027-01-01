@@ -1,4 +1,4 @@
-"""Offline 3.0 graders. Two-view transfer, an ordinal student and targeted early-grade heads."""
+"""Offline Patch graders. Two-view transfer, an ordinal student and targeted early-grade heads."""
 
 import json
 from functools import lru_cache
@@ -12,7 +12,7 @@ from utils.regions30 import HERE
 from utils.retinal28 import retinal
 
 GRADING = HERE / "grading.json"
-OPTIONS30 = {"focus30": "3.0 Balanced", "mild30": "3.0 Mild review"}
+OPTIONS30 = {"focus30": "Balanced", "mild30": "Balanced mild review"}
 
 
 def inputs(f, r, spots):
@@ -93,9 +93,9 @@ def checked(version):
         or d["teacher"] != sha(LOCAL)
         or set(d["rules"]) != set(OPTIONS30)
     ):
-        raise ValueError("Unexpected 3.0 grading configuration")
+        raise ValueError("Unexpected Patch grading configuration")
     if any(sha(HERE / name) != sig for name, sig in d["files"].items()):
-        raise ValueError("Unexpected 3.0 model file")
+        raise ValueError("Unexpected Patch model file")
     return d
 
 
@@ -120,16 +120,16 @@ def predict_image(im, version, mode):
     out = outputs(inputs(f, r, spots), legacy, d["files"], rule["lesions"])
     p = combine(out, rule)[0]
     if p.shape != (5,) or not np.isfinite(p).all() or not np.isclose(p.sum(), 1):
-        raise ValueError("Invalid 3.0 score")
+        raise ValueError("Invalid Patch score")
     idx = int(p.argmax())
     flags = check_prediction_reliability(p)
     flags["reliable"] = False
     members = []
     for k, label in [
-        ("base", "2.8 Ensemble"),
-        ("early", "2.8 Mild review"),
-        ("student", "3.0 Ordinal student"),
-        ("boosted", "3.0 Boosted classifier"),
+        ("base", "Ensemble"),
+        ("early", "Ensemble Mild review"),
+        ("student", "Patch Ordinal student"),
+        ("boosted", "Patch Boosted classifier"),
     ]:
         q = out[k][0]
         members.append(

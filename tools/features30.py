@@ -1,4 +1,4 @@
-"""Prepare frozen 2.9 teacher outputs. Raw inputs and caches stay outside the archive."""
+"""Prepare frozen Ensemble teacher outputs. Raw inputs and caches stay outside the archive."""
 
 import argparse
 from pathlib import Path

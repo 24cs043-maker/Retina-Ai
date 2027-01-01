@@ -1,4 +1,4 @@
-"""Rebuild the original RetinaAI 2.2 folds from row numbers with verified input bytes."""
+"""Rebuild the original RetinaAI V1.0 folds from row numbers with verified input bytes."""
 
 from pathlib import Path
 import json, numpy as np, pyarrow.parquet as pq

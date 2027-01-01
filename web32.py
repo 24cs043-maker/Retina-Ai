@@ -113,7 +113,7 @@ def summary_download(r):
     locale = S.get("locale33", "English")
     person = {"name": r.get("alias", "Study participant")}
     try:
-        memo = (r["id"], locale, records.digest(r), "5.2.3")
+        memo = (r["id"], locale, records.digest(r), "1.0")
         if S.get("summary_key37") != memo:
             S.summary_pdf37 = records.report(r, {}, {}, person, summary_language=locale)
             S.summary_key37 = memo
@@ -471,7 +471,7 @@ def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
         st.html(
-            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V5.2.3</div>
+            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V1.0</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
         <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>"""
         )
@@ -704,7 +704,7 @@ def scores(r):
                 "recorded": bool(r.get("recorded")),
                 "source": r["file"] if r["demo"] else None,
                 "classes": NAMES,
-                "model": "3.1 portable",
+                "model": "RetinaAI V1.0 · Consensus and Mild review",
                 "eyes": {
                     side: {
                         k: v[k]
@@ -1318,7 +1318,7 @@ def predict():
         r = {
             **{k: results[sides[0]][k] for k in ("scores", "review", "fundus")},
             "created": records.now(),
-            "version": "5.2.3",
+            "version": "1.0",
             "eyes": results,
             "id": uuid.uuid4().hex[:12],
             "file": " / ".join(x[0] for x in inputs.values()),
@@ -1493,11 +1493,11 @@ def result_panel(exam, sides, demo):
                 st.warning(
                     "Cannot refresh this layer. The original report remains available."
                 )
-    if detail and st.button("Explore tiny spots · V5", icon=":material/search:"):
+    if detail and st.button("Explore tiny spots", icon=":material/search:"):
         with st.spinner("Preparing the alternative spot map…"):
             try:
                 S.tiny50 = (owner, ai.tiny_preview(runtime()[1], im))
-                S["layer" + exam["visit"] + side] = "Tiny spots · V5"
+                S["layer" + exam["visit"] + side] = "Tiny spots"
             except Exception:
                 st.warning(
                     "Could not generate this view. The original report is unchanged."
@@ -1509,9 +1509,9 @@ def result_panel(exam, sides, demo):
     if "overlay32" in S:
         choices["Red spot candidates"] = S.overlay32
     if S.get("tiny50") and S.tiny50[0] == owner:
-        choices["Tiny spots · V5"] = S.tiny50[1]
+        choices["Tiny spots"] = S.tiny50[1]
         st.caption(
-            "V5 shows more low-score cyan candidates and fewer amber ones. Some marks are false alarms. Compare with the original image. This view cannot change the grade or PDF."
+            "The tiny-spot view shows more low-score cyan candidates and fewer amber ones. Some marks are false alarms. Compare with the original image. This view cannot change the grade or PDF."
         )
     if "map32" in S:
         choices["Score sensitivity"] = S.map32
@@ -2355,7 +2355,7 @@ def analytics():
         "Analytics",
         "Session results are separate from historical test datasets.",
     )
-    mine, bench, past = st.tabs(["Your session", "Benchmarks", "V1 archive"])
+    mine, bench, past = st.tabs(["Your session", "Benchmarks", "Training curves"])
     with mine:
         scope = st.radio(
             "Records",
@@ -2531,7 +2531,7 @@ def analytics():
         )
     with past:
         st.caption(
-            "Archived V1 grading run. These charts do not describe the current portable models."
+            "Baseline training experiment. These charts describe a separate classifier."
         )
         log = pd.read_csv(DOCS / "legacy-training.csv").set_index("epoch")
         st.line_chart(log[["accuracy", "val_accuracy"]])
@@ -2554,7 +2554,7 @@ def information():
     title(
         "Research",
         "Model information",
-        "V5.0 adds an optional tiny-region view. Screening still uses the verified 3.1 portable models. New research classifiers remain offline because their errors varied across datasets.",
+        "RetinaAI V1.0 compares Consensus and Mild review for each eye. The optional tiny-spot view changes only the highlights.",
     )
     a, b = st.columns(2)
     for col, name, accuracy, mild, external in [
@@ -2577,7 +2577,7 @@ def information():
         "The detail model processes 24 overlapping tiles from a 1536 × 1024 preview. Highlighted regions can be false positives. Occlusion sensitivity shows changes in a score when part of the input is covered."
     )
     st.write("Grade labels in order · " + " · ".join(NAMES))
-    st.link_button("Methods and limitations", REPO + "/blob/main/RELEASE31.md")
+    st.link_button("Methods and limitations", REPO + "/blob/main/METHODS.md")
     if st.button("Check analysis service"):
         model, detail = runtime()
         st.success("Both verified models are loaded on this server.")
@@ -2600,7 +2600,7 @@ def information():
 
 def about():
     title(
-        "RetinaAI 5.2.3",
+        "RetinaAI V1.0",
         "About the project",
         "A non-commercial student research project for exploring diabetic retinopathy grading.",
     )
@@ -2707,7 +2707,7 @@ def footer():
         key="footbar", horizontal=True, vertical_alignment="center", gap="small"
     ):
         st.html(
-            f'<div class="credits">© {date.today().year} RetinaAI &nbsp;·&nbsp; Research use only</div>',
+            f'<div class="credits">© {date.today().year} RetinaAI V1.0 &nbsp;·&nbsp; Research use only</div>',
             width="content",
         )
         if st.button("Privacy policy", type="tertiary", key="privacy_notice"):
@@ -2721,7 +2721,7 @@ def footer():
 
 def run():
     st.set_page_config(
-        page_title="RetinaAI · Screening workspace",
+        page_title="RetinaAI V1.0 · Screening workspace",
         page_icon=":material/visibility:",
         layout="wide",
         initial_sidebar_state="collapsed",

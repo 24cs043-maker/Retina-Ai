@@ -150,7 +150,7 @@ def train(cache, out):
     merged = tf.keras.Model(inp, z, name="spatial_grader")
     meta = dict(
         classes=DR_CLASSES,
-        version="2.2-spatial",
+        version="Spatial-spatial",
         training_images=len(y),
         validation_images=sum(len(t) for _, t in val),
         sources=SOURCES,

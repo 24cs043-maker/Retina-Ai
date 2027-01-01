@@ -330,7 +330,7 @@ def report(
         label = f"DEMO  /  {kind}  /  {source} reference {i} - {NAMES[i]}"
     buf = BytesIO()
     c = Canvas(buf, pagesize=A4, pageCompression=1)
-    c.setTitle("RetinaAI Screening Report - " + number)
+    c.setTitle("RetinaAI V1.0 Screening Report - " + number)
     c.setAuthor("RetinaAI")
     ink = "#102F42"
     teal = "#006C68"
@@ -359,8 +359,8 @@ def report(
         if n != 1:
             c.showPage()
         box(0, 783, 596, 60, ink)
-        text(40, 805, "RetinaAI", 19, "#FFFFFF", True)
-        text(142, 807, "DIABETIC RETINOPATHY SCREENING", 9, "#CCE5E7", True)
+        text(40, 805, "RetinaAI V1.0", 17, "#FFFFFF", True)
+        text(185, 807, "DIABETIC RETINOPATHY SCREENING", 9, "#CCE5E7", True)
         text(
             512,
             806,
@@ -394,7 +394,7 @@ def report(
                 relative=0,
             )
         box(40, 57, 515, 1, teal)
-        text(40, 37, "RetinaAI   /   " + number + "     ·     " + r["date"], 9, gray)
+        text(40, 37, "RetinaAI V1.0   /   " + number + "     ·     " + r["date"], 9, gray)
         text(
             485,
             37,
@@ -766,7 +766,7 @@ def report(
         y -= 250
     body(
         y - 4,
-        "Model version 3.1 portable   /   RetinaAI web 5.2.3. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
+        "RetinaAI V1.0   /   Consensus and Mild review. Scores are model outputs, not the probability of a clinical diagnosis. Unsubmitted eyes have no grades.",
         size=10,
     )
     page(5, "Result interpretation")

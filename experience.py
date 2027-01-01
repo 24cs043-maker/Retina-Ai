@@ -1,4 +1,4 @@
-"""V4.2 public and private workspace components. Only demo artwork is globally cached."""
+"""Shared public and private workspace components. Only demo artwork is globally cached."""
 
 from datetime import date
 from collections import Counter

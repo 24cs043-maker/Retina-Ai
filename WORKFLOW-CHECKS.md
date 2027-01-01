@@ -1,4 +1,4 @@
-# RetinaAI 2.9 | End-user validation
+# RetinaAI V1.0 | End-user validation
 
 27 December 2026 · Local Linux CPU · Python 3.12 · Streamlit 1.68.0 · Chromium
 
@@ -8,7 +8,7 @@ This is a software test report for the research prototype. Staff identities, dat
 
 | Area | Test performed | Outcome |
 | --- | --- | --- |
-| Installation and upgrade | Checked Python dependencies, compiled sources and opened 2.9 against a test database created by 2.8. Repeated initialization and signed in. | Passed. Previous review, exam, PDF receipts and import of the existing encrypted case remained available. An old packet could not acquire a new download grant automatically. |
+| Installation and upgrade | Checked Python dependencies, compiled sources and opened Ensemble against a test database created by Ensemble. Repeated initialization and signed in. | Passed. Previous review, exam, PDF receipts and import of the existing encrypted case remained available. An old packet could not acquire a new download grant automatically. |
 | Access | Invalid setup password, account creation, wrong password, lock after five failures, timed recovery, 20-minute idle timeout, disable and password rotation. | Passed. Expiry and account changes cleared the session on the next app run. |
 | Page access | Opened all visible pages for Admin (19), Clinician (17), Operator (16) and Analyst (7), including dashboards. Checked restricted menu entries. | Passed in Chromium. This is a navigation check. Action tests are listed separately. |
 | Registration | Missing consent, matching name with DOB or phone, matching age, age zero, differing birthdays, override and search. | Passed. The browser retained the warning form and cleared details and consent after successful override. Age matches are suggestions for human review. |
@@ -22,7 +22,7 @@ This is a software test report for the research prototype. Staff identities, dat
 | History and export | Two visits, progression page, archive contents and stable export fingerprint, linked-record removal, older storage migration and encryption checks. | Passed. The two-visit archive contained both clinical copies. Deleting the test patient removed linked case data, receipts, consultation grants and scheduled records. |
 | Analytics and administration | Ran CPU shape checks. Exported audit, daily totals and district simulation CSV files. Checked model registry, prior results, review counts and simulated queue accounting. | Passed. Simulated capacity is an estimate. |
 | Evaluation | Invalid CSV columns, valid per-site file, single-class site, absent grades, false mild alerts, mild misses and JSON export. | Passed. Single-class sites were marked ineligible for referral metrics and undefined grade rates were left unavailable. |
-| Android companion | Compared the bundled APK checksum to the companion README and checked ZIP integrity. | Passed file checks only. The Android 2.1 companion was preserved. |
+| Android companion | Compared the bundled APK checksum to the companion README and checked ZIP integrity. | Passed file checks only. The Android Baseline companion was preserved. |
 
 ## Repeat the checks
 
@@ -42,7 +42,7 @@ The optional local replay uses existing data. Replace both directory arguments w
 python -m tools.recheck29 --grades /path/to/grading-data --regions /path/to/patches
 ```
 
-The grading directory needs retina224.npz, aptos.parquet, ind_train.parquet and ind_test.parquet matching gpu/sources.json. The patches directory needs the prepared IDRiD test arrays and split.json used by the 2.2 lesion pipeline. The command checks grading file hashes and lesion split names, then compares every recorded test confusion matrix or lesion metric with the baseline. The ZIP contains [the aggregate output](test_replay29.json). Source image datasets are excluded. See [the release comparison](RELEASE29.md) for sample sizes, error counts and interpretation.
+The grading directory needs retina224.npz, aptos.parquet, ind_train.parquet and ind_test.parquet matching gpu/sources.json. The patches directory needs the prepared IDRiD test arrays and split.json used by the Spatial lesion pipeline. The command checks grading file hashes and lesion split names, then compares every recorded test confusion matrix or lesion metric with the baseline. The ZIP contains [the aggregate output](test_replay29.json). Source image datasets are excluded. See [the release comparison](WORKFLOW.md) for sample sizes, error counts and interpretation.
 
 ## Remaining checks outside this environment
 

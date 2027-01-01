@@ -103,7 +103,7 @@ def run(data, cache, out):
     final.set_weights([clf.coef_.T.astype("float32"), clf.intercept_.astype("float32")])
     out.mkdir(parents=True, exist_ok=False)
     meta = dict(
-        version="2.1-mixed",
+        version="Baseline-mixed",
         classes=DR_CLASSES,
         dataset="RetinaMNIST+ and IDRiD",
         training_images=len(train_y) // 2,

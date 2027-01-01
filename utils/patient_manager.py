@@ -545,7 +545,7 @@ def build_patient_export(patient_id: str) -> tuple[bytes, list[str], str]:
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "_", screening_id) or "screening"
         report_files.append((f"reports/{safe_id}.pdf", report_path.read_bytes()))
 
-    # Include V2 result layers, external opinions and reproducible clinical copies.
+    # Include research result layers, external opinions and reproducible clinical copies.
     copies = []
     opinions = []
     with _database() as db:

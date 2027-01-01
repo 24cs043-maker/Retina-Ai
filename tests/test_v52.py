@@ -279,6 +279,8 @@ class Examples(unittest.TestCase):
                 for record in (demos.ensure_report(r), row):
                     doc = PdfReader(io.BytesIO(base64.b64decode(record["pdf"])))
                     self.assertEqual(len(doc.pages), 7)
+                    for page in doc.pages:
+                        self.assertIn("RetinaAI V1.0", page.extract_text())
                     if i == 1:
                         self.assertFalse(any(page.images for page in doc.pages))
                         self.assertIn("Possible mild DR", doc.pages[0].extract_text())

@@ -96,7 +96,7 @@ def display(res):
             )
             template = (ASSETS / "viewer.html").read_text(encoding="utf8")
             marks = (
-                e.get("patch_points", {}) if "3.0 red patches" in e["layers"] else {}
+                e.get("patch_points", {}) if "Red patches" in e["layers"] else {}
             )
             points = (
                 json.dumps(marks, allow_nan=False)
@@ -138,7 +138,7 @@ def display(res):
                         st.progress(min(1.0, float(val)), text=f"{name}    {val:.1%}")
             if "spot_fusion" in e:
                 st.caption(
-                    "3.0 grade features · "
+                    "Patch grade features · "
                     + (
                         "Two-view model and learned red-spot cues."
                         if e["spot_fusion"]
@@ -148,8 +148,8 @@ def display(res):
             if e.get("mode_grades"):
                 pair = e["mode_grades"]
                 st.markdown("**Research comparison**")
-                st.write("2.8 Ensemble · " + pair["local28"])
-                st.write("2.8 Mild review · " + pair["early28"])
+                st.write("Ensemble · " + pair["local28"])
+                st.write("Ensemble Mild review · " + pair["early28"])
                 if pair["local28"] != pair["early28"]:
                     st.warning(
                         "These modes disagree. Review the original image independently."
@@ -172,27 +172,27 @@ def display(res):
                         "A fitted combination produces the final score. The individual percentages show each model’s leading class."
                     )
             if e.get("recheck_counts"):
-                st.markdown("**3.1 recheck**")
+                st.markdown("**Refined recheck**")
                 for label, values in e["recheck_counts"].items():
                     st.write(f"{label} · {values['total']} marks, including {values['tiny']} tiny")
-                st.caption("Recheck reduces unmatched marks but misses more tiny lesions. The separate Haemorrhages · 3.1 Extended layer finds more tiny regions and produces more false marks. An empty map cannot rule out disease.")
+                st.caption("Recheck reduces unmatched marks but misses more tiny lesions. The separate Haemorrhages · Refined Extended layer finds more tiny regions and produces more false marks. An empty map cannot rule out disease.")
             if e.get("tiny_review"):
-                st.markdown("**3.0 Tiny review**")
+                st.markdown("**Patch Tiny review**")
                 for label, values in e["tiny_review"].items():
                     st.write(
                         f"{label} · {values['total']} regions, including {values['tiny']} tiny"
                     )
                 st.caption(
-                    "Tiny review keeps the earlier 2.6 marks and adds small candidates. Expect more false alarms. The patch check below is a separate option. Do not add these counts together."
+                    "Tiny review keeps the earlier Region marks and adds small candidates. Expect more false alarms. The patch check below is a separate option. Do not add these counts together."
                 )
             if e.get("patch_counts"):
-                st.markdown("**3.0 high-resolution candidates**")
+                st.markdown("**Patch high-resolution candidates**")
                 for name, v in e["patch_counts"].items():
                     st.write(
                         f"{name} · {v['total']} regions, including {v['tiny']} tiny"
                     )
                 st.caption(
-                    "Zoom in using the 3.0 layers. Tiny means 1–6 pixels on the 512 × 512 mask. A zero count cannot exclude disease."
+                    "Zoom in using the Patch layers. Tiny means 1–6 pixels on the 512 × 512 mask. A zero count cannot exclude disease."
                 )
                 if e.get("patch_points"):
                     with st.expander("Inspect candidate locations"):
@@ -204,7 +204,7 @@ def display(res):
                                 st.write(name)
                                 st.dataframe(pd.DataFrame(rows), hide_index=True)
             if e.get("region_counts"):
-                st.markdown("**2.6 candidate counts**")
+                st.markdown("**Region candidate counts**")
                 for label, values in e["region_counts"].items():
                     st.write(
                         f"{label} · {values['total']} regions, including {values['tiny']} tiny"

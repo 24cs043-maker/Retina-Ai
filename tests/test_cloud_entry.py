@@ -158,7 +158,7 @@ class PublicEntryTest(unittest.TestCase):
             (ai.CACHE / n).is_file() or (ROOT / "browser-models" / n).is_file()
             for n in ai.SIZES
         ),
-        "Requires private 3.1 release",
+        "Requires private Refined release",
     )
     def test_both_eyes(self):
         from skimage import data

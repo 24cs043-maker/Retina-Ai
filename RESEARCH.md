@@ -1,12 +1,12 @@
 # Research and verification notes
 
-See **EXPERIMENTS22.md** for 2.2 and **STUDIES.md** for the 2.1 public training experiments, source credits, results and limitations. The archival results below refer to the earlier project.
+See **EXPERIMENTS.md** for Spatial and **STUDIES.md** for the Baseline public training experiments, source credits, results and limitations. The archival results below refer to the earlier project.
 
 ## Supplied evidence
 
-The original model directory is intact. model/registry.json records the file names, save metadata and SHA-256 hashes for the seven original Keras archives and eight additional research networks across versions 2.1 and 2.2. The custom ensemble archive is retained for provenance. The application runs the three component CNNs and averages their fundus scores. Fundus recognition and DR classification are different tasks.
+The original model directory is intact. model/registry.json records the file names, save metadata and SHA-256 hashes for the seven original Keras archives and eight additional research networks across the Baseline and Spatial experiments. The custom ensemble archive is retained for provenance. The application runs the three component CNNs and averages their fundus scores. Fundus recognition and DR classification are different tasks.
 
-The original metrics.json reports accuracy 0.5629 without reliable split or weight provenance. In model/grading/confusion_matrix.csv, 305 of 1,690 images labelled grades 2–4 have a top prediction in grades 2–4, about 18.0% recall. This is an archival hard-class calculation, not a clinical estimate for the active model. Do not deploy this material for unsupervised decisions. The separate segmentation V2 CSV does not establish the performance or channel names of the bundled U-Net.
+The original metrics.json reports accuracy 0.5629 without reliable split or weight provenance. In model/grading/confusion_matrix.csv, 305 of 1,690 images labelled grades 2–4 have a top prediction in grades 2–4, about 18.0% recall. This is an archival hard-class calculation, not a clinical estimate for the active model. Do not deploy this material for unsupervised decisions. The separate segmentation research CSV does not establish the performance or channel names of the bundled U-Net.
 
 The following are research goals only. Sensitivity ≥95%, specificity ≥90%, ROC AUC ≥0.95, quadratic weighted kappa ≥0.85 and review time under 30 seconds have not been demonstrated. The new public studies provide preliminary labels, masks and calibration data. A local independent cohort and a clinician timing study remain outstanding.
 
@@ -74,10 +74,10 @@ For a MATLAB release supporting the installed Python version, select the project
 
 ## Checks on the packaged code
 
-The 2.1 release suite covered 74 tests on Linux with Python 3.12, including model loading, held-out count checks, source verification, encrypted storage, consent checks, mocked reminders, reply deduplication, per-eye review, reports and staffing. Browser checks covered sign-in, administrator navigation, report preparation, the two WebGL viewers, hidden model output during review and Kannada navigation. Both research graders and the new overlays ran on public validation images and generated PDFs. The test sessions, downloaded images, databases, keys and generated reports are excluded.
+The Baseline release suite covered 74 tests on Linux with Python 3.12, including model loading, held-out count checks, source verification, encrypted storage, consent checks, mocked reminders, reply deduplication, per-eye review, reports and staffing. Browser checks covered sign-in, administrator navigation, report preparation, the two WebGL viewers, hidden model output during review and Kannada navigation. Both research graders and the new overlays ran on public validation images and generated PDFs. The test sessions, downloaded images, databases, keys and generated reports are excluded.
 
 Windows Python 3.12 dependency resolution passed. Windows execution, physical Android and emulator behavior, MATLAB, Simulink, SimEvents and live service delivery were not tested. The mobile debug package was built and signature checked separately. No independent medical or security validation has been performed.
 
-## 2.2 checks
+## Spatial checks
 
-The Linux Python 3.12 suite passed 81 tests. Browser checks covered the updated Training results screen, the raw region toggle and selecting the Spatial grader. Both new graders were run on real public images. For each grader, the app's calibrated probabilities matched the cached feature calculation on four validation examples to within 0.00002. A paired high-resolution and low-resolution exam exercised both the detailed maps and the resolution guard and generated a PDF. Tests and public benchmarks establish software behavior only. The 2.2 desktop launchers, Android build and MATLAB integration have not been run on their target devices in this iteration.
+The Linux Python 3.12 suite passed 81 tests. Browser checks covered the updated Training results screen, the raw region toggle and selecting the Spatial grader. Both new graders were run on real public images. For each grader, the app's calibrated probabilities matched the cached feature calculation on four validation examples to within 0.00002. A paired high-resolution and low-resolution exam exercised both the detailed maps and the resolution guard and generated a PDF. Tests and public benchmarks establish software behavior only. The Spatial desktop launchers, Android build and MATLAB integration have not been run on their target devices in this iteration.

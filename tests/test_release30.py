@@ -1,4 +1,4 @@
-"""Invariants for the two 3.0 grade modes and research-only patch overlays."""
+"""Invariants for the two Patch grade modes and research-only patch overlays."""
 
 import unittest
 from unittest.mock import patch

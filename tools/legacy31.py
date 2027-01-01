@@ -82,8 +82,8 @@ if __name__ == "__main__":
         for name, path in [
             ("Lite 160", LITE),
             ("Original 224", MODEL_PATH),
-            ("2.1 Mixed", MIXED),
-            ("2.1 RetinaMNIST", GRADER),
+            ("Baseline Mixed", MIXED),
+            ("Baseline RetinaMNIST", GRADER),
         ]:
             evaluate(Path(sys.argv[1]), path, name, writer)
             f.flush()

@@ -6,7 +6,7 @@ from utils.local28 import OUT, LOCAL, OPTIONS
 from utils.benchmarks24 import NAMES
 from config import DR_CLASSES
 
-MODELS = {"fusion": "2.4 Combined", **OPTIONS}
+MODELS = {"fusion": "Fusion", **OPTIONS}
 SETS = {**NAMES, "ddr_filtered": "DDR · 8 flagged images excluded"}
 
 
@@ -20,7 +20,18 @@ def load():
 def regions():
     old = json.loads((FUSION.parent / "lesions.json").read_text())
     new = json.loads((OUT / "regions.json").read_text())
-    return {k: {"2.4": old[k]["test"], "2.6": row["test"]} for k, row in new.items()}
+    return {k: {"Fusion": old[k]["test"], "Region": row["test"]} for k, row in new.items()}
+
+
+def ddr_results():
+    # Accept the original keys in signed experiment files without modifying them.
+    doc = json.loads((OUT / "ddr_regions.json").read_text())
+    labels = {"2.4": "Fusion", "2.6": "Region"}
+    doc["scores"] = {
+        lesion: {labels.get(k, k): v for k, v in row.items()}
+        for lesion, row in doc["scores"].items()
+    }
+    return doc
 
 
 def results_page():
@@ -28,9 +39,9 @@ def results_page():
     import pandas as pd
 
     scores = load()
-    st.subheader("Local model comparison · 2.4 to 2.8")
+    st.subheader("Local model comparison · Fusion to Ensemble")
     st.caption(
-        "Grading and lesion detection use different test sets. The 2.6 overlay is independent of the image grade. The new modes require independent review."
+        "Grading and lesion detection use different test sets. The Region overlay is independent of the image grade. The new modes require independent review."
     )
     key = st.selectbox("Compare on", list(SETS), format_func=SETS.get, key="data28")
     group = scores[key]
@@ -47,7 +58,7 @@ def results_page():
     a.metric(
         "Exact grade",
         f"{p['accuracy']:.2%}",
-        f"{100 * (p['accuracy'] - group['fusion']['accuracy']):+.2f} pp vs 2.4",
+        f"{100 * (p['accuracy'] - group['fusion']['accuracy']):+.2f} pp vs Fusion",
     )
     b.metric("Mild graded correctly", f"{p['mild_correct']} / {p['mild_total']}")
     c.metric(
@@ -104,8 +115,8 @@ def results_page():
         st.caption(
             "The first row pools five internal sets. FDR26 is separate. Filtered DDR overlaps the main DDR row."
         )
-    st.subheader("Small red lesion candidates · 2.6")
-    external = json.loads((OUT / "ddr_regions.json").read_text())
+    st.subheader("Small red lesion candidates · Region")
+    external = ddr_results()
     cohort = st.radio(
         "Lesion test photos",
         ["IDRiD (27)", f"DDR ({external['n']})"],
@@ -139,7 +150,7 @@ def results_page():
         json.dumps(
             dict(grading=scores, lesions=dict(idrid=regions(), ddr=external)), indent=2
         ),
-        "RetinaAI-2.8-results.json",
+        "RetinaAI-V1.0-results.json",
         key="download28",
     )
     st.divider()

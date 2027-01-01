@@ -21,14 +21,14 @@ def build():
         "fdr": "FDR26 external",
     }
     names = {
-        "local28": "2.8 / 2.9 Ensemble",
-        "early28": "2.8 / 2.9 Mild review",
-        "focus30": "3.0 Balanced",
-        "mild30": "3.0 Mild review",
-        "blend31": "3.1 Cross-version",
-        "early31": "3.1 Early review",
-        "focus31": "3.1 Consensus · portable",
-        "mild31": "3.1 Mild review · portable",
+        "local28": "Ensemble",
+        "early28": "Ensemble Mild review",
+        "focus30": "Balanced",
+        "mild30": "Balanced mild review",
+        "blend31": "Combined ensemble",
+        "early31": "Early review",
+        "focus31": "Consensus · portable",
+        "mild31": "Mild review · portable",
     }
 
     def group(k):
@@ -71,13 +71,13 @@ def build():
     old = read("lesions")
     cap = read("limited")
     tiny = []
-    for mode in ["3.0 Tiny review", "3.1 Recheck", "3.1 Recheck + Extended HE"]:
+    for mode in ["Patch Tiny review", "Refined Recheck", "Refined Recheck + Extended HE"]:
         hits = []
         extra = 0
         for label in ("Microaneurysms", "Haemorrhages"):
 
             def choose(site):
-                if mode.startswith("3.0"):
+                if mode.startswith("Patch"):
                     return old[site][label]["before"]
                 if "Extended" in mode and label == "Haemorrhages":
                     return old[site][label]["after"]

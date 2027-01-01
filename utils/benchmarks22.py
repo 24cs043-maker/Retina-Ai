@@ -1,4 +1,4 @@
-"""Dashboard for the measured, exploratory 2.2 studies."""
+"""Dashboard for the measured, exploratory Spatial studies."""
 
 import json
 from config import DR_CLASSES
@@ -25,9 +25,9 @@ def results_page():
 
     cohorts = load_tables()
     models = {
-        "mixed": "2.1 Mixed",
-        "multi": "2.2 Three-source",
-        "spatial": "2.2 Spatial",
+        "mixed": "Baseline Mixed",
+        "multi": "Spatial Three-source",
+        "spatial": "Spatial",
     }
     names = {
         "retina": "RetinaMNIST+",
@@ -55,7 +55,7 @@ def results_page():
         "Research only. The new graders still miss mild disease. Results vary by source and have not demonstrated reliable clinical performance."
     )
     st.caption(
-        "The 2.2 graders used 3,046 training and 411 validation photographs. APTOS excludes close visual matches before splitting. All 2,999 matched FDR26 images were reserved for transfer testing. Patient independence is unverified."
+        "The Spatial graders used 3,046 training and 411 validation photographs. APTOS excludes close visual matches before splitting. All 2,999 matched FDR26 images were reserved for transfer testing. Patient independence is unverified."
     )
     with st.expander("Errors by grade and dataset"):
         l, r = st.columns(2)
@@ -79,7 +79,7 @@ def results_page():
     st.subheader("Small red lesions")
     results = json.loads((ROOT / "detail/components.json").read_text())
     filtered = json.loads((ROOT / "detail/filter.json").read_text())
-    show_raw = st.checkbox("Show unfiltered 2.2 region counts")
+    show_raw = st.checkbox("Show unfiltered Spatial region counts")
     if not show_raw:
         results["detail"] = filtered["test"]
     st.caption(
@@ -90,8 +90,8 @@ def results_page():
         summary.append(
             {
                 "Layer": label,
-                "2.1 Dice": f"{results['legacy'][label]['pixel_dice']:.2%}",
-                "2.2 Dice": f"{row['pixel_dice']:.2%}",
+                "Baseline Dice": f"{results['legacy'][label]['pixel_dice']:.2%}",
+                "Spatial Dice": f"{row['pixel_dice']:.2%}",
                 "Region precision": f"{row['precision']:.1%}",
                 "Region recall": f"{row['recall']:.1%}",
                 "Extra regions": row["extra"],

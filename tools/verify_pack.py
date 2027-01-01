@@ -14,7 +14,7 @@ def verify():
         path = (ROOT / name).resolve()
         if not path.is_relative_to(ROOT / "model") or not path.is_file():
             raise SystemExit(
-                "Unpack RetinaAI-3.1-Private-Models.zip beside app.py first. Missing "
+                "Unpack RetinaAI-V1.0-Private-Models.zip beside app.py first. Missing "
                 + name
             )
         with path.open("rb") as f:

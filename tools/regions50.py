@@ -93,8 +93,8 @@ def run(root):
         a, b = evaluate(map(read, paths), model, [cutoff])
         result[name] = {
             "images": len(paths),
-            "V4.2": summary(a),
-            "V5 candidate": summary(b),
+            "Standard": summary(a),
+            "Experimental": summary(b),
         }
     return result
 

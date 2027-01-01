@@ -1,4 +1,4 @@
-"""Compare the selected model on existing 2.2 reference sets after selection."""
+"""Compare the selected model on existing Spatial reference sets after selection."""
 
 from pathlib import Path
 import json

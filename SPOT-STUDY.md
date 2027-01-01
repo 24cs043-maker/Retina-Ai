@@ -1,8 +1,8 @@
-# RetinaAI 5.0 research comparison
+# RetinaAI V1.0 · Grading and tiny spot experiments
 
-[Results by dataset](docs/research50.csv) · [Screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Interactive benchmarks](https://24cs043-maker.github.io/Retina-Ai/#results)
+[Results by dataset](docs/comparison.csv) · [Screening workspace](https://gnanu-retina-ai.streamlit.app/) · [Interactive benchmarks](https://24cs043-maker.github.io/Retina-Ai/#results)
 
-The website keeps the existing portable classifiers. No tested classifier reached 90% exact five-grade accuracy. The V5 spot view is an optional research overlay. It never changes a grade, referral suggestion, stored image or downloaded report. Do not use these results for patient care.
+The website keeps the existing portable classifiers. No tested classifier reached 90% exact five-grade accuracy. The research spot view is an optional research overlay. It never changes a grade, referral suggestion, stored image or downloaded report. Do not use these results for patient care.
 
 ## Data and grading
 
@@ -27,7 +27,7 @@ The offline region classifier trained on 21,846 candidate regions using shape, l
 
 ## Reproduce locally
 
-Use an isolated Python 3.12 environment with the web dependencies plus onnx 1.24, scikit-learn 1.8, OpenCV headless 5.1, pyarrow 27, openpyxl 3.1 and joblib 1.5. Use a new private directory outside the repo for each run. Only process vetted, authorized archives. Keep the two verified ONNX files in the private runtime directory. Never commit caches, clinical data or fitted model files.
+Use an isolated Python 3.12 environment with the web dependencies plus onnx 1.24, scikit-learn 1.8, OpenCV headless 5.1, pyarrow 27, openpyxl Refined and joblib 1.5. Use a new private directory outside the repo for each run. Only process vetted, authorized archives. Keep the two verified ONNX files in the private runtime directory. Never commit caches, clinical data or fitted model files.
 
 Place the four Messidor-2 training shards as mess0.parquet through mess3.parquet and the test shard as mess.parquet. Supply IDRiD grading.zip, Fundus_FDR26.zip and metadata_classification_DR.xlsx. For region experiments put original JPGs and aligned masks named with _MA.tif and _HE.tif suffixes under train, val and test. Preserve official splits and missing IDRiD hemorrhage masks as empty only where no hemorrhage was annotated.
 
@@ -42,4 +42,4 @@ Each experiment prints aggregate JSON. The two fitting scripts save private jobl
 
 ### Baseline reproducibility
 
-The current ONNX rerun on all 2,999 matched FDR26 records gave 761 exact hits (25.38%). The previously archived result was 24.27%. The archived per-image inputs are unavailable to reconcile this difference. The V5 comparison uses the freshly recomputed baseline and identical inputs for every classifier. The V5 candidate flagged 144 of 504 normal photographs and missed 1,001 of 1,794 higher grades, compared with 5 and 913 for the current baseline. This rules out replacing the live grader.
+The current ONNX rerun on all 2,999 matched FDR26 records gave 761 exact hits (25.38%). The previously archived result was 24.27%. The archived per-image inputs are unavailable to reconcile this difference. The model comparison uses the freshly recomputed baseline and identical inputs for every classifier. The Experimental flagged 144 of 504 normal photographs and missed 1,001 of 1,794 higher grades, compared with 5 and 913 for the current baseline. This rules out replacing the live grader.

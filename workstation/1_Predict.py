@@ -79,7 +79,7 @@ with st.expander("Model and explanations", expanded=True):
         [
             "Original 224",
             *reversed(list(OPTIONS.values())),
-            "Combined 224 · 2.4 research",
+            "Combined 224 · Fusion research",
             "DDR pilot 224 · CPU research",
             "Three-source 224 · research",
             "Spatial 224 · research",
@@ -99,11 +99,11 @@ with st.expander("Model and explanations", expanded=True):
         )
         if study in CROSS or study in OPTIONS31:
             st.info(
-                "3.1 research only. Cross-version combines older and new models. Early review prioritizes mild grades. Consensus and Mild review are the portable models available on GitHub Pages."
+                "Refined research only. Combined combines older and new models. Early review prioritizes mild grades. Consensus and Mild review are the portable models available on GitHub Pages."
             )
         if study in OPTIONS30:
             st.info(
-                "3.0 research mode. Compare the new grade with both previous modes below. See Training results for errors and false alarms."
+                "Patch research mode. Compare the new grade with both previous modes below. See Training results for errors and false alarms."
             )
         if study in ("mild25", "early28", "mild30", "mild31", "early31"):
             st.caption(
@@ -122,7 +122,7 @@ with st.expander("Model and explanations", expanded=True):
     elif model_name.startswith(("Three-source", "Spatial")):
         study = "multi" if model_name.startswith("Three-source") else "spatial"
         st.warning(
-            "2.2 research grader. Two orientations are combined. Accuracy varies by dataset. See Training results for errors by grade."
+            "Spatial research grader. Two orientations are combined. Accuracy varies by dataset. See Training results for errors by grade."
         )
     elif model_name.startswith("Mixed"):
         study = "mixed"
@@ -140,21 +140,21 @@ with st.expander("Model and explanations", expanded=True):
     )
     if study_masks and not st.session_state.compact:
         if st.checkbox(
-            "Combine four views for red lesions · 2.4",
+            "Combine four views for red lesions · Fusion",
             value=study == "fusion" or study in OPTIONS,
         ):
             study_masks = "fusion"
             if st.checkbox(
-                "Check and count lesion candidates · 2.6", value=study in OPTIONS
+                "Check and count lesion candidates · Region", value=study in OPTIONS
             ):
                 study_masks = "regions"
                 if st.checkbox(
-                    "Compare high-resolution patch candidates · 3.0 and 3.1",
+                    "Compare high-resolution patch candidates · Patch and Refined",
                     value=study in OPTIONS30 or study in CROSS or study in OPTIONS31,
                 ):
                     study_masks = "regions30"
             st.caption(
-                "Slower on CPU. The 2.4 overlays are separate from the standard combined mask and never change the grade."
+                "Slower on CPU. The Fusion overlays are separate from the standard combined mask and never change the grade."
             )
         st.caption(
             "Use for error analysis only. Detailed microaneurysm and haemorrhage maps require at least 768 pixels on the shorter side. Missed lesions and false positives are common."

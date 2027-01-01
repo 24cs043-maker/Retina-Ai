@@ -1,4 +1,4 @@
-"""V5 research surface and archived result isolation."""
+"""Research surface and archived result isolation."""
 
 import json, unittest
 import numpy as np
@@ -39,7 +39,7 @@ class ReleaseChecks(unittest.TestCase):
         )
 
     def test_comparison(self):
-        doc = json.loads((ai.ROOT / "docs/research50.json").read_text())
+        doc = json.loads((ai.ROOT / "docs/comparison.json").read_text())
         self.assertEqual(len(doc["spots"]), 6)
         for rows in doc["grading"].values():
             for j in range(1, 5):
@@ -50,13 +50,13 @@ class ReleaseChecks(unittest.TestCase):
     @unittest.skipUnless(
         all((ai.CACHE / n).is_file() for n in ai.SIZES), "Private model pack required"
     )
-    def test_v5_report_unchanged(self):
+    def test_tiny_spot_report_unchanged(self):
         flow = test_v37.WebTests()
         t = flow.upload()
         flow.click("Analyze image")
         original = t.session_state["db"]["rows"][0]["pdf"]
-        flow.click("Explore tiny spots · V5")
-        self.assertTrue(any(r.value == "Tiny spots · V5" for r in t.radio))
+        flow.click("Explore tiny spots")
+        self.assertTrue(any(r.value == "Tiny spots" for r in t.radio))
         self.assertEqual(t.session_state["db"]["rows"][0]["pdf"], original)
         flow.click("Retake photographs")
         self.assertNotIn("tiny50", t.session_state)

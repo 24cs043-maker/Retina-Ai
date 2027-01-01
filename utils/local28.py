@@ -10,10 +10,10 @@ from config import DR_CLASSES
 OUT = ROOT / "local28"
 LOCAL = OUT / "grading.json"
 OPTIONS = {
-    "mild25": "2.5 Mild specialist",
-    "ordinal27": "2.7 Hierarchical",
-    "local28": "2.8 Ensemble",
-    "early28": "2.8 Mild review",
+    "mild25": "Mild specialist",
+    "ordinal27": "Ordinal Hierarchical",
+    "local28": "Ensemble",
+    "early28": "Ensemble Mild review",
 }
 
 

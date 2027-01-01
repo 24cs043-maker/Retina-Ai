@@ -1,7 +1,7 @@
 {
   "grading": [
     [
-      "2.8 / 2.9 Ensemble",
+      "Ensemble",
       "68.24%",
       "24 / 335",
       5,
@@ -9,7 +9,7 @@
       "26.04%"
     ],
     [
-      "2.8 / 2.9 Mild review",
+      "Ensemble Mild review",
       "67.86%",
       "51 / 335",
       46,
@@ -17,7 +17,7 @@
       "27.41%"
     ],
     [
-      "3.0 Balanced",
+      "Balanced",
       "68.87%",
       "39 / 335",
       28,
@@ -25,7 +25,7 @@
       "27.84%"
     ],
     [
-      "3.0 Mild review",
+      "Balanced mild review",
       "67.30%",
       "78 / 335",
       99,
@@ -33,7 +33,7 @@
       "29.51%"
     ],
     [
-      "3.1 Cross-version",
+      "Combined ensemble",
       "68.92%",
       "39 / 335",
       31,
@@ -41,7 +41,7 @@
       "26.88%"
     ],
     [
-      "3.1 Early review",
+      "Early review",
       "68.08%",
       "67 / 335",
       60,
@@ -49,7 +49,7 @@
       "27.54%"
     ],
     [
-      "3.1 Consensus · portable",
+      "Consensus · portable",
       "68.01%",
       "23 / 335",
       6,
@@ -57,7 +57,7 @@
       "24.27%"
     ],
     [
-      "3.1 Mild review · portable",
+      "Mild review · portable",
       "65.57%",
       "55 / 335",
       47,
@@ -67,19 +67,19 @@
   ],
   "lesions": [
     [
-      "3.0 Tiny review",
+      "Patch Tiny review",
       "299 / 489",
       "30 / 550",
       3637
     ],
     [
-      "3.1 Recheck",
+      "Refined Recheck",
       "294 / 489",
       "13 / 550",
       3079
     ],
     [
-      "3.1 Recheck + Extended HE",
+      "Refined Recheck + Extended HE",
       "294 / 489",
       "79 / 550",
       3703

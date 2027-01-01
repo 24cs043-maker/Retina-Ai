@@ -1,4 +1,4 @@
-"""Evaluate the frozen 2.1 and 2.2 graders on matched FDR26 photos."""
+"""Evaluate the frozen Baseline and Spatial graders on matched FDR26 photos."""
 
 import argparse, hashlib, json, zipfile
 from pathlib import Path

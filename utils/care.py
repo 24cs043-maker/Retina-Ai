@@ -66,7 +66,7 @@ def history():
     if st.session_state.role == "Admin":
         from utils.history_manager import get_screening_history, read_screening_report
 
-        with st.expander("Imported V1 history"):
+        with st.expander("Imported history"):
             old = get_screening_history("local")
             if old:
                 st.dataframe(old)
@@ -81,7 +81,7 @@ def history():
                         except (ValueError, KeyError, OSError):
                             st.caption("Legacy PDF unavailable.")
             else:
-                st.caption("No V1 records.")
+                st.caption("No imported records.")
 
 
 def progression():

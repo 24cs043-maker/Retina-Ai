@@ -353,7 +353,7 @@ def _tiles(
 ):
     if min(im.size) < 768:
         raise ValueError("This view requires 768 pixels on each side.")
-    # Same 24 overlapping tiles and edge replication as the 3.1 detail model.
+    # Same 24 overlapping tiles and edge replication as the detail model.
     a = np.asarray(im.resize((1536, 1024)), dtype=np.float32)
     r, g = a[:, :, 0], a[:, :, 1]
 

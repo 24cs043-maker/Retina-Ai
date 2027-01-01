@@ -102,7 +102,7 @@ def fit(sets, feats, net, out, path):
     )
     out.mkdir(parents=True, exist_ok=False)
     metadata = dict(
-        version="2.1-retinamnist",
+        version="Baseline-retinamnist",
         classes=DR_CLASSES,
         dataset="RetinaMNIST+ 224",
         training_images=1080,

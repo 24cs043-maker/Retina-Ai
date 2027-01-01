@@ -39,7 +39,7 @@ def fit(f, y, s):
         weights[which] = (
             np.asarray(counts) / sum(counts) * sum(which) / np.bincount(y[which])
         )[y[which]]
-    names = ["2.2 Spatial", "2.3 Pilot", "2.2 Multi"]
+    names = ["Spatial", "DDR pilot", "Spatial Multi"]
     d["width"] = []
     for j, (width, c, kind) in enumerate(
         [

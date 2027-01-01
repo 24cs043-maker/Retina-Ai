@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'; worker-src 'self' blob:">
-<title>RetinaAI · Retinal imaging lab</title>
+<title>RetinaAI V1.0 · Retinal imaging lab</title>
 <link rel="stylesheet" href="./style.css"><link rel="icon" href="./icon.svg">
 </head><body>
 <div class="back" aria-hidden="true"></div>
@@ -12,7 +12,7 @@
 <a class="code" href="https://github.com/24cs043-maker/Retina-Ai" target="_blank" rel="noopener">GitHub <svg viewBox="0 0 24 24"><path d="M6 18 18 6 M6 6h12v12"/></svg></a></header>
 <main>
 <section id="overview">
-<div class="hero"><div class="copy"><div class="kicker"><i></i> Retinal imaging lab <b>V5.2</b></div>
+<div class="hero"><div class="copy"><div class="kicker"><i></i> RetinaAI <b>V1.0</b></div>
 <h1>Retinal screening,<br><em>in focus.</em></h1>
 <p>Explore diabetic retinopathy across five grades. Open the screening workspace to compare model predictions, review records and download reports.</p>
 <div class="actions"><a href="https://gnanu-retina-ai.streamlit.app/Predict" class="solid">Start screening <span>→</span></a><a href="#results" class="ghost">View benchmarks</a></div>
@@ -24,24 +24,24 @@
 <div class="tag panel"><span>⊕</span> <span id="hint">Hover to inspect</span></div></div></div></div>
 <div class="features panel">
 <article><svg viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><div><h3>Five-grade analysis</h3><p>Compare scores from grade 0 to 4.</p></div></article>
-<article><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6M7 10h6"/></svg><div><h3>Lesion explorer</h3><p>Compare standard and V5 spot maps.</p></div></article>
+<article><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M10 7v6M7 10h6"/></svg><div><h3>Lesion explorer</h3><p>Compare standard and tiny spot maps.</p></div></article>
 <article><svg viewBox="0 0 24 24"><path d="M4 20V9M12 20V4M20 20V13"/></svg><div><h3>Model comparison</h3><p>See where the new models gained and lost.</p></div></article></div>
 </section>
 <section id="results" hidden><div class="kicker"><i></i> Model evaluation</div><h2>Benchmarks</h2>
-<div class="panel data"><h3>V5.0 · Tiny spot comparison</h3>
-<p>The optional V5 view matched 401 of 652 tiny regions across 92 images, up from 385. Unmatched marks fell from 8,242 to 7,792. Many highlights still have no match. Tiny regions occupy 1–6 pixels on a 512 × 512 mask.</p>
+<div class="panel data"><h3>Tiny spot comparison</h3>
+<p>The optional tiny-spot view matched 401 of 652 tiny regions across 92 images, up from 385. Unmatched marks fell from 8,242 to 7,792. Many highlights still have no match. Tiny regions occupy 1–6 pixels on a 512 × 512 mask.</p>
 <div class="scroll"><table><thead><tr><th>Dataset</th><th>View</th><th>Tiny matched</th><th>All matched</th><th>Unmatched marks</th></tr></thead><tbody id="spot50"></tbody></table></div>
-<p>Choose Explore tiny spots · V5 after analyzing an image at least 768 pixels on both sides. The original grade and PDF remain unchanged. The offline detector is a separate experiment.</p></div>
-<div class="panel data"><h3>Grading trials · V4.2 versus V5</h3><p>Live grades still use the portable models. The experimental classifiers increased false alarms on Messidor-2. No model reached 90% exact grading.</p>
+<p>Choose Explore tiny spots after analyzing an image at least 768 pixels on both sides. The original grade and PDF remain unchanged. The offline detector is a separate experiment.</p></div>
+<div class="panel data"><h3>Grading trials · Screening and research classifiers</h3><p>Live grades still use the portable models. The experimental classifiers increased false alarms on Messidor-2. No model reached 90% exact grading.</p>
 <div class="scroll"><table><thead><tr><th>Dataset</th><th>Classifier</th><th>Exact grade</th><th>Mild correct</th><th>Normal flagged</th><th>Higher missed</th></tr></thead><tbody id="grades50"></tbody></table></div>
 <p>Normal flagged counts grade 0 called any DR. Higher missed counts grade 2–4 called 0–1. FDR26 filtered excludes 324 potential duplicates from FDR26 all. Image-level comparisons before upload checks. Patient overlap and prior exposure cannot be ruled out.</p>
-<div class="actions"><a class="ghost" href="research50.csv" download>Download V5 comparison</a><a class="ghost" href="https://github.com/24cs043-maker/Retina-Ai/blob/main/RESEARCH50.md">Methods</a></div></div>
+<div class="actions"><a class="ghost" href="comparison.csv" download>Download model comparison</a><a class="ghost" href="https://github.com/24cs043-maker/Retina-Ai/blob/main/SPOT-STUDY.md">Methods</a></div></div>
 <h2>Historical results</h2><p>All 5,242 internal test photographs count, including uncertain predictions. External agreement uses a separate set of 2,999 FDR26 images. No model reached 90%.</p>
-<div class="panel data"><h3>Exact five-grade classification</h3><div class="scroll"><table><thead><tr><th>Version and mode</th><th>Accuracy</th><th>Mild correct</th><th>Normal called mild</th><th>Normal called any DR</th><th>External</th></tr></thead><tbody id="numbers"></tbody></table></div>
+<div class="panel data"><h3>Exact five-grade classification</h3><div class="scroll"><table><thead><tr><th>Classifier and mode</th><th>Accuracy</th><th>Mild correct</th><th>Normal called mild</th><th>Normal called any DR</th><th>External</th></tr></thead><tbody id="numbers"></tbody></table></div>
 <p>There were 335 mild and 2,692 normal images. The workspace uses the two portable models. These are historical results.</p></div>
 <div class="panel data"><h3>Tiny lesion review · Desktop</h3><div class="scroll"><table><thead><tr><th>Detector</th><th>Microaneurysms</th><th>Haemorrhages</th><th>Unmatched marks</th></tr></thead><tbody id="tiny"></tbody></table></div>
 <p>87 photos with annotated regions. Tiny regions occupy 1–6 pixels on a 512 × 512 mask. These figures cover the desktop detectors. The web spot map uses a separate single-view preview.</p></div>
-<div class="actions"><a class="ghost" href="scores.csv" download>Download comparison</a><a class="ghost" href="legacy.csv" download>Earlier models CSV</a></div>
+<div class="actions"><a class="ghost" href="scores.csv" download>Download comparison</a><a class="ghost" href="legacy.csv" download>Baseline scores CSV</a></div>
 </section></main>
-<footer><span>RetinaAI · Non-commercial research</span><a href="https://github.com/24cs043-maker/Retina-Ai/blob/main/RELEASE31.md">Methods &amp; limitations</a><a href="./credits.html">Credits</a></footer>
-<script type="module" src="./app.js?v=50"></script></body></html>
+<footer><span>RetinaAI V1.0 · Non-commercial research</span><a href="https://github.com/24cs043-maker/Retina-Ai/blob/main/METHODS.md">Methods &amp; limitations</a><a href="./credits.html">Credits</a></footer>
+<script type="module" src="./app.js?release=1.0"></script></body></html>

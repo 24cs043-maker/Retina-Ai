@@ -66,7 +66,7 @@ def results_page():
             {
                 "Dataset": name,
                 "Test images": b["n"],
-                "2.2 Spatial": f"{a['accuracy']:.2%}",
+                "Spatial": f"{a['accuracy']:.2%}",
                 "DDR pilot": f"{b['accuracy']:.2%}",
                 "Change": f"{(b['accuracy'] - a['accuracy']) * 100:+.2f} pp",
                 "Mild correct · pilot": f"{mild[1]} / {sum(mild)}",
@@ -78,7 +78,7 @@ def results_page():
         + f"{start['ddr_filtered']['accuracy']:.2%} and the pilot scored {end['ddr_filtered']['accuracy']:.2%}. Similarity alone cannot establish identity."
     )
     st.warning(
-        "Research only. The pilot misses mild cases and performance varies by dataset. These results do not establish clinical safety. The separate 2.2 lesion model is unchanged."
+        "Research only. The pilot misses mild cases and performance varies by dataset. These results do not establish clinical safety. The separate Spatial lesion model is unchanged."
     )
     with st.expander("Review errors by severity"):
         k = st.selectbox(
@@ -97,7 +97,7 @@ def results_page():
         st.table(pd.DataFrame(detail).set_index("Reference grade"))
         compare = st.radio(
             "Show confusion matrix",
-            ["DDR pilot", "2.2 Spatial"],
+            ["DDR pilot", "Spatial"],
             horizontal=True,
             key="model23",
         )
@@ -120,7 +120,7 @@ def results_page():
         rows = []
         detail = json.loads((ROOT / "detail/peak_review.json").read_text())
         for label, item in detail.items():
-            for key, name in [("previous", "2.2"), ("selected", "2.3 review")]:
+            for key, name in [("previous", "Spatial"), ("selected", "Pilot review")]:
                 d = item["test"][key]
                 rows.append(
                     {

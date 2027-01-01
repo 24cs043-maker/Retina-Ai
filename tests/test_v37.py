@@ -1,4 +1,4 @@
-"""V3.7 acceptance cases. No patient data, remote services or training required."""
+"""research acceptance cases. No patient data, remote services or training required."""
 
 import base64, io, secrets, time, tempfile, unittest
 from pathlib import Path

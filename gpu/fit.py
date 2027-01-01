@@ -181,7 +181,7 @@ def run(data, base, out, pilot=False, epochs=8, batch=32):
             for s in sources
         },
     )
-    # Save inference-only weights in the exact original 2.2 inference architecture.
+    # Save inference-only weights in the exact original Spatial inference architecture.
     original = tf.keras.models.load_model(base, compile=False)
     original.set_weights(net.get_weights())
     path = out / "grader.keras"

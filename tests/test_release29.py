@@ -216,18 +216,18 @@ class Release29(unittest.TestCase):
             "Microaneurysms": {"total": 5, "tiny": 2},
             "Haemorrhages": {"total": 0, "tiny": 0},
         }
-        eye["layers"]["Microaneurysms · 2.6 candidates"] = eye["layers"]["Original"]
+        eye["layers"]["Microaneurysms · Region candidates"] = eye["layers"]["Original"]
         eye["mode_grades"] = {"local28": "No DR", "early28": "Mild DR"}
         text = pdf_text(make_pdf(self.pt, self.snapshot, self.res, None, []))
         for value in (
             "5 regions, including 2 tiny",
             "0 regions, including 0 tiny",
-            "2.6 candidates",
+            "Region candidates",
             "Modes disagree",
         ):
             self.assertIn(value, text)
         self.assertNotIn(
-            "2.6 candidates",
+            "Region candidates",
             pdf_text(make_pdf(self.pt, self.snapshot, self.res, None, [], "English")),
         )
 

@@ -1,4 +1,4 @@
-"""Copy one closed V1 SQLite database into a new encrypted file."""
+"""Copy one closed legacy SQLite database into a new encrypted file."""
 
 from pathlib import Path
 from argparse import ArgumentParser
@@ -7,14 +7,14 @@ from utils.storage import key, sql, connect
 
 def migrate(source, target):
     if not source.is_file() or target.exists():
-        raise ValueError("Supply a V1 database and a fresh destination.")
+        raise ValueError("Supply a legacy database and a fresh destination.")
     db = sql.connect(str(source))
     try:
         tables = db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'"
         ).fetchall()
         if not ({"patients", "screenings"} & {t[0] for t in tables}):
-            raise ValueError("Not a RetinaAI V1 store.")
+            raise ValueError("Not a legacy RetinaAI store.")
         db.execute(
             f"""ATTACH DATABASE ? AS encrypted KEY "x'{key()}'" """, (str(target),)
         )

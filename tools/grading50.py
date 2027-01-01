@@ -147,9 +147,9 @@ def conservative(p, factor):
 def evaluate(X, y, models, params):
     p = mix(predict(models, X), X[:, -10:-5], *params[:3])
     return {
-        "V4.2": score(y, X[:, -10:-5]),
+        "Standard": score(y, X[:, -10:-5]),
         "Mild review": score(y, X[:, -5:]),
-        "V5 candidate": score(y, p),
+        "Experimental": score(y, p),
         "Conservative": score(y, conservative(p, params[3])),
     }
 

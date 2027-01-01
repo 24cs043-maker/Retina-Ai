@@ -142,7 +142,7 @@ def generate_pdf_report(
         leftMargin=42,
         topMargin=42,
         bottomMargin=42,
-        title=f"RetinaAI screening report {report_id}",
+        title=f"RetinaAI V1.0 screening report {report_id}",
     )
     styles = get_styles()
     font_name = _register_unicode_font(pdfmetrics, font_class)
@@ -151,7 +151,7 @@ def generate_pdf_report(
     styles["Heading2"].fontName = font_name
     styles["Italic"].fontName = font_name
     elements = [
-        paragraph_class("RetinaAI — Research Screening Report", styles["Title"]),
+        paragraph_class("RetinaAI V1.0 — Research Screening Report", styles["Title"]),
         spacer_class(1, 10),
         paragraph_class(f"<b>Screening ID:</b> {_escape(report_id)}", styles["Normal"]),
         paragraph_class(f"<b>Date and time:</b> {_escape(generated_at)}", styles["Normal"]),
@@ -400,7 +400,7 @@ def generate_professional_report(
         rightMargin=42,
         topMargin=46,
         bottomMargin=42,
-        title=f"RetinaAI screening report {report_id}",
+        title=f"RetinaAI V1.0 screening report {report_id}",
     )
     font_name = _register_unicode_font(pdfmetrics, TTFont)
     styles = getSampleStyleSheet()
@@ -450,7 +450,7 @@ def generate_professional_report(
         canvas.rect(0, page_height - 30, page_width, 30, fill=1, stroke=0)
         canvas.setFillColor(colors.white)
         canvas.setFont(font_name, 9)
-        canvas.drawString(42, page_height - 20, "RetinaAI  |  Diabetic Retinopathy Screening")
+        canvas.drawString(42, page_height - 20, "RetinaAI V1.0  |  Diabetic Retinopathy Screening")
         canvas.setStrokeColor(teal)
         canvas.line(42, 34, page_width - 42, 34)
         canvas.setFillColor(colors.HexColor("#526173"))

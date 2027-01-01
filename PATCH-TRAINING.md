@@ -1,8 +1,8 @@
-# Local training and evaluation for RetinaAI 3.0
+# Local training and evaluation for RetinaAI V1.0
 
 The app runs with the included models. To reproduce the research, use a separate copy of the release with a clean workspace. Fitting commands overwrite its model artifacts. Keep the unmodified release and its score files for comparison. Python 3.12, CPU TensorFlow, LightGBM, XGBoost and the remaining dependencies are specified in requirements.txt. No hosted notebook is required. Install dependencies first and run from the RetinaAI directory.
 
-Use only authorized research data. See [source credits](gpu/CREDITS.md), [DDR and IDRiD attribution](model/studies/detail/NOTICE.md), [training sources](REPRODUCE28.md) and [older experiments](EXPERIMENTS22.md). The additional DDR-derived material follows the non-commercial attribution and share-alike terms described in the notice. Input files are excluded. The full run needs multiple gigabytes of downloads and additional local space for caches. The original release used staged downloads. Access depends on the public hosts.
+Use only authorized research data. See [source credits](gpu/CREDITS.md), [DDR and IDRiD attribution](model/studies/detail/NOTICE.md), [training sources](ENSEMBLE-TRAINING.md) and [older experiments](EXPERIMENTS.md). The additional DDR-derived material follows the non-commercial attribution and share-alike terms described in the notice. Input files are excluded. The full run needs multiple gigabytes of downloads and additional local space for caches. The original release used staged downloads. Access depends on the public hosts.
 
 ## Verified inputs
 

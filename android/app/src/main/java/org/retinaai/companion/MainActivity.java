@@ -45,7 +45,7 @@ public final class MainActivity extends Activity {
         ScrollView scroll=new ScrollView(this);scroll.setBackgroundColor(0xfff4f8f8);
         root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(24),dp(42),dp(24),dp(46));scroll.addView(root);setContentView(scroll);
-        label("RETINAAI    /    COMPANION 2.1",13,0xff006e72);
+        label("RETINAAI    /    COMPANION V1.0",13,0xff006e72);
         label("Offline file checks",28,0xff102d39);
         label("Check image dimensions and brightness, or compare a PDF with the SHA-256 value shown on your workstation. Files stay on this device.",15,0xff395663);
         button("Check image",v->pick("image/*",1));

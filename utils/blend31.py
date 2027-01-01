@@ -11,7 +11,7 @@ from utils.retinal28 import retinal
 from utils.patch30 import evidence
 
 CONFIG = DIR / "blend.json"
-OPTIONS = {"blend31": "3.1 Cross-version", "early31": "3.1 Early review"}
+OPTIONS = {"blend31": "Combined ensemble", "early31": "Early review"}
 KEYS = ["local28", "early28", "focus30", "mild30", "focus31", "mild31", "ordinal27"]
 
 
@@ -27,7 +27,7 @@ def members(f, x, w, d):
 
 def predict(rgb, version, mode):
     if sha(CONFIG) != version:
-        raise ValueError("3.1 settings changed")
+        raise ValueError("Refined settings changed")
     cfg = json.loads(CONFIG.read_text())
     if cfg["old"] != sha(GRADING) or cfg["keys"] != KEYS:
         raise ValueError("Model version mismatch")

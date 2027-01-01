@@ -595,7 +595,7 @@ def screen(
             if path == GRADING
             else OPTIONS[study] + " research"
             if path == LOCAL
-            else "Combined 2.4 research"
+            else "Combined Fusion research"
             if path == FUSION
             else "DDR CPU pilot research"
             if path == PILOT

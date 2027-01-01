@@ -4,10 +4,10 @@ import json
 from utils.regions30 import HERE
 
 NAMES = {
-    "local28": "2.9 · Ensemble",
-    "focus30": "3.0 · Balanced",
-    "early28": "2.9 · Mild review",
-    "mild30": "3.0 · Mild review",
+    "local28": "Ensemble",
+    "focus30": "Patch · Balanced",
+    "early28": "Ensemble · Mild review",
+    "mild30": "Patch · Mild review",
 }
 SITES = {
     "pooled": "All internal images",
@@ -29,7 +29,7 @@ def results_page():
     import pandas as pd
     from config import DR_CLASSES
 
-    st.subheader("3.1 · Research comparison")
+    st.subheader("Refined · Research comparison")
     root = HERE.parent / "v31"
     group = {
         **json.loads((root / "test.json").read_text())["all"],
@@ -37,12 +37,12 @@ def results_page():
     }
     rows = []
     for mode, name in [
-        ("focus30", "3.0 Balanced"),
-        ("blend31", "3.1 Cross-version"),
-        ("mild30", "3.0 Mild review"),
-        ("early31", "3.1 Early review"),
-        ("focus31", "3.1 Consensus"),
-        ("mild31", "3.1 Mild review"),
+        ("focus30", "Balanced"),
+        ("blend31", "Combined ensemble"),
+        ("mild30", "Balanced mild review"),
+        ("early31", "Early review"),
+        ("focus31", "Consensus"),
+        ("mild31", "Mild review"),
     ]:
         v = group[mode]
         rows.append(
@@ -56,9 +56,9 @@ def results_page():
         )
     st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
     st.caption(
-        "5,242 test photos including 335 mild examples. External cross-version agreement was 26.88%. The 90% target remains unmet. On 87 annotated photos the 3.1 recheck reduced unmatched marks while missing more tiny regions. The separate Extended layer found 79 of 550 tiny haemorrhages with 1,461 unmatched haemorrhage marks."
+        "5,242 test photos including 335 mild examples. External combined agreement was 26.88%. The 90% target remains unmet. On 87 annotated photos the Refined recheck reduced unmatched marks while missing more tiny regions. The separate Extended layer found 79 of 550 tiny haemorrhages with 1,461 unmatched haemorrhage marks."
     )
-    st.subheader("2.9 versus 3.0")
+    st.subheader("Ensemble versus Patch")
     st.caption(
         "The same 5,242 internal photos were scored by each grader. All estimates count, including uncertain grades. FDR26 has a different protocol and is kept separate."
     )
@@ -121,9 +121,9 @@ def results_page():
     table = []
     for label, group in results.items():
         for k, title in [
-            ("v29", "2.9 baseline"),
-            ("patch", "3.0 patch check"),
-            ("tiny", "3.0 Tiny review"),
+            ("v29", "Ensemble baseline"),
+            ("patch", "Patch check"),
+            ("tiny", "Patch Tiny review"),
         ]:
             m = group[k]
             table.append(

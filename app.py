@@ -1,4 +1,4 @@
-"""RetinaAI 5.2 multilingual private inference web app and local workstation."""
+"""RetinaAI V1.0 multilingual private inference web app and local workstation."""
 
 from pathlib import Path
 import streamlit as st
@@ -50,7 +50,7 @@ from utils.ui import hero, user
 from utils.reports_v2 import LANG
 
 st.set_page_config(
-    page_title="RetinaAI",
+    page_title="RetinaAI V1.0",
     page_icon=":material/visibility:",
     layout="wide",
     initial_sidebar_state="auto",
@@ -256,7 +256,7 @@ def main():
     st.session_state.routes = routes
     page = st.navigation(groups, expanded=True)
     with st.sidebar:
-        st.caption("RetinaAI 3.1  /  " + user() + "  /  " + role)
+        st.caption("RetinaAI V1.0  /  " + user() + "  /  " + role)
         st.selectbox("Language · ಭಾಷೆ", list(LANG), key="language")
         st.toggle(
             tr("Compact mode"),

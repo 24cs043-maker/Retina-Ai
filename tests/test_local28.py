@@ -1,4 +1,4 @@
-"""Regression and evidence checks for the 2.5–2.8 research modes."""
+"""Regression and evidence checks for the Specialist–Ensemble research modes."""
 
 import unittest, json
 from unittest.mock import patch
@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 from utils.imaging import screen
 from utils.local28 import OUT, LOCAL, OPTIONS, sha, read_params, predict_all, inputs
-from utils.benchmarks28 import load, MODELS, regions
+from utils.benchmarks28 import load, MODELS, regions, ddr_results
 from utils.benchmarks24 import load as prior
 from utils.retinal28 import retinal
 from utils.candidates28 import proposals, mask
@@ -96,11 +96,11 @@ class LocalResearch(unittest.TestCase):
         self.assertEqual(mask(lab, a, np.array([0.23]), rule).sum(), 0)
 
     def test_lesion_cohorts(self):
-        extra = json.loads((OUT / "ddr_regions.json").read_text())
+        extra = ddr_results()
         self.assertGreater(extra["n"], 0)
         for cohort in [regions(), extra["scores"]]:
             for row in cohort.values():
-                a, b = row["2.4"], row["2.6"]
+                a, b = row["Fusion"], row["Region"]
                 self.assertEqual(a["tiny_total"], b["tiny_total"])
                 self.assertEqual(a["matched"] + a["missed"], b["matched"] + b["missed"])
                 self.assertLessEqual(b["tiny_hits"], b["tiny_total"])

@@ -1,4 +1,4 @@
-# RetinaAI Companion 2.1
+# RetinaAI Companion Baseline
 
 The included debug APK is a test build for Android 8.0 and above. It accepts files through the system picker. It checks image dimensions and brightness and computes a local PDF SHA-256 fingerprint for comparison with the issuing workstation. The optional HTTPS link opens the system browser. No retinal model or database is installed on the device. The app requests no network permission.
 
