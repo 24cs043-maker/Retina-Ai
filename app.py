@@ -12,6 +12,7 @@ if not (Path(__file__).resolve().parent / "model" / "final_model.keras").is_file
     web_modules = (
         "private_inference",
         "patient_language",
+        "ui_language",
         "screening_pdf",
         "demo_cases",
         "cloud_records",
@@ -34,6 +35,7 @@ if not (Path(__file__).resolve().parent / "model" / "final_model.keras").is_file
         Path(__file__).with_name(name + ".py").stat().st_mtime_ns
         for name in web_modules
     )
+    revision += (Path(__file__).with_name("translations.json").stat().st_mtime_ns,)
     web_entry(revision)()
     st.stop()
 

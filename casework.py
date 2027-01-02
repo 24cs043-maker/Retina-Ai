@@ -3,7 +3,8 @@
 import hashlib, hmac, json, os, time, sqlite3
 from pathlib import Path
 from datetime import date, datetime, timedelta, timezone
-import streamlit as st
+import ui_language as ui
+from ui_language import st
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidTag
@@ -52,7 +53,7 @@ def verify_password(password, verifier):
 @st.fragment(run_every=30)
 def lock_idle():
     if S.get("staff33") and time.time() >= S.get("expires33", 0):
-        S.clear()
+        ui.clear_session()
         S.expired33 = True
         st.rerun(scope="app")
 
@@ -60,7 +61,7 @@ def lock_idle():
 def access():
     cfg = settings()
     if S.get("staff33") and not user():
-        S.clear()
+        ui.clear_session()
         S.expired33 = True
         st.rerun()
     if S.pop("expired33", False):
@@ -95,7 +96,7 @@ def access():
                         and account.get("role") in ("Operator", "Clinician")
                         and verify_password(password, account.get("verifier", ""))
                     ):
-                        S.clear()
+                        ui.clear_session()
                         S.staff33 = name
                         S.stamp33 = account["verifier"]
                         S.expires33 = time.time() + 1200
@@ -108,7 +109,7 @@ def access():
     with st.container(horizontal=True):
         st.caption("Staff · " + S.staff33 + " · " + user()["role"])
         if st.button("Sign out", disabled=bool(S.get("sync_error37"))):
-            S.clear()
+            ui.clear_session()
             st.rerun()
 
 
@@ -192,7 +193,7 @@ def recover():
         "I saved any local changes I need. Discard this session and sign out."
     ):
         if st.button("Discard session and sign out"):
-            S.clear()
+            ui.clear_session()
             st.rerun()
     st.stop()
 
@@ -257,7 +258,7 @@ def sync(load=False):
                         identity = {
                             k: S[k] for k in ("staff33", "stamp33", "expires33")
                         }
-                        S.clear()
+                        ui.clear_session()
                         S.update(identity)
                         st.rerun()
                     st.stop()

@@ -9,7 +9,8 @@ import time, re
 import visit_flow as visit
 import patient_language as language
 from datetime import date, datetime, timezone
-import streamlit as st
+import ui_language as ui
+from ui_language import st, tr
 import pandas as pd
 from PIL import Image, ImageOps
 import private_inference as ai
@@ -62,23 +63,14 @@ def artwork():
 
 def title(section, name, description):
     with st.container(key="page_intro"):
-        st.html('<div class="eyebrow">' + section + "</div>")
+        st.html('<div class="eyebrow">' + tr(section) + "</div>")
         st.title(name, anchor=False)
         st.caption(description)
 
 
 def information_access():
     with st.popover("Reading options", icon=":material/translate:"):
-        st.selectbox(
-            "Patient summary language",
-            list(language.LANG),
-            index=list(language.LANG).index(S.get("locale33", "English")),
-            key="picklanguage33",
-        )
-        S.locale33 = S.picklanguage33
-        st.caption(
-            "The language adds guided questions and a one-page reading aid. Keep the English report for review. Translations are experimental."
-        )
+        st.caption("The full report stays in English. The patient summary follows your language.")
         S.big33 = st.toggle(
             "Larger text and stronger contrast",
             value=S.get("big33", False),
@@ -467,9 +459,9 @@ def dashboard():
     left, right = st.columns([1.04, 1], vertical_alignment="center")
     with left:
         st.html(
-            """<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V1.0</div>
+            tr("""<div class="eyebrow">Retinal imaging lab &nbsp; / &nbsp; V1.0</div>
         <h1 class="main-title">Retinal screening,<br><em>in focus.</em></h1>
-        <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>"""
+        <p class="intro">Choose a patient, answer a few questions and add a retinal photograph. Review the findings and download your report.</p>""")
         )
         active = visit.resume()
         if active and not S.get("current32"):
@@ -507,7 +499,7 @@ def dashboard():
                 st.rerun()
         else:
             st.html(
-                '<div class="model-ready"><span aria-hidden="true"></span>Analysis ready · Private server models</div>'
+                '<div class="model-ready"><span aria-hidden="true"></span>' + tr("Analysis ready · Private server models") + '</div>'
             )
         with st.expander("First visit? Start here"):
             st.write(
@@ -529,7 +521,7 @@ def dashboard():
             )
     with right:
         st.iframe(
-            artwork(),
+            ui.art(artwork()),
             height=420,
             tab_index=0,
             alt="Interactive retina. Move across the image to magnify.",
@@ -665,7 +657,10 @@ def scores(r):
         )
     urgency, specialist, action, reason = guidance(r)
     with st.container(border=True, key="recommendation"):
-        st.html('<div class="eyebrow">Suggested eye care</div>')
+        st.html('<div class="eyebrow">' + tr("Suggested eye care") + '</div>')
+        if ui.locale() != "English":
+            specialist = language.specialist(ui.locale(), urgency)
+            action = language.next_step(ui.locale(), urgency)
         st.subheader(specialist, anchor=False)
         if urgency == "Immediate":
             st.error(action)
@@ -853,8 +848,8 @@ def predict():
         person["name"]
         + "   /   "
         + pid
-        + "   /   Diabetes: "
-        + person.get("diabetes", "Unknown")
+        + "   /   " + tr("Diabetes") + ": "
+        + tr(person.get("diabetes", "Unknown"))
     )
     if demo:
         st.caption(demos.credit(demos.EXAMPLES[person["grade"]]))
@@ -1130,7 +1125,7 @@ def predict():
     with st.expander("Review answers"):
         for name, value in details.items():
             if value:
-                st.text(name + ": " + value)
+                st.text(tr(name) + ": " + (tr(value) if name in ui.ANSWERS else value))
     if st.button(
         "Edit examination",
         help="Photos are retained for the same patient, date and eye selection. An edited visit requires confirmation again.",
@@ -1244,14 +1239,14 @@ def predict():
             ):
                 return
         st.text(
-            "Confirm · "
+            tr("Confirm") + " · "
             + person["name"]
             + " · "
             + pid
             + " · "
             + day
             + " · "
-            + ("Both eyes" if eye == "Both" else eye + " eye")
+            + tr("Both eyes" if eye == "Both" else eye + " eye")
         )
     if (
         not demo
@@ -1571,7 +1566,7 @@ def patients():
         S.pop("fromscreen37", None)
         visit.navigate("Predict")
     if "tab37" in S:
-        S.patient_tab37 = S.pop("tab37")
+        S.patient_tab37 = tr(S.pop("tab37"))
     if "pick37" in S:
         S.patient_search37 = ""
         S.patient_record37 = S.pop("pick37")
@@ -1767,7 +1762,7 @@ def patients():
                     p["name"],
                     p["phone"],
                     p["email"],
-                    demos.label(k) if k in demos.PROFILES else "",
+                    (demos.label(k) + " " + tr(demos.label(k))) if k in demos.PROFILES else "",
                 ]
             ).lower()
         ]
@@ -1839,7 +1834,7 @@ def patients():
                         ("Eye history", "eyes"),
                     ]:
                         if person.get(field):
-                            st.text(label + " · " + person[field])
+                            st.text(tr(label) + " · " + person[field])
                     st.caption(
                         "Permission recorded"
                         if person.get("consent")
@@ -2258,7 +2253,7 @@ def history():
             "Open screening",
             range(len(rows)),
             format_func=lambda i: (
-                (demos.label(rows[i]["patient"]) + " · " if rows[i]["demo"] else "")
+                (tr(demos.label(rows[i]["patient"])) + " · " if rows[i]["demo"] else "")
                 + rows[i]["date"]
                 + " · "
                 + rows[i]["file"]
@@ -2311,7 +2306,7 @@ def history():
         with st.expander("Examination details"):
             for name, value in r["details"].items():
                 if value:
-                    st.text(name + " · " + str(value))
+                    st.text(tr(name) + " · " + (tr(str(value)) if name in ui.ANSWERS else str(value)))
     scores(r)
     if r["demo"]:
         if st.button("Run demo screening"):
@@ -2395,7 +2390,7 @@ def analytics():
             st.html(
                 '<div class="reference-grades">'
                 + "".join(
-                    f"<div><small>Grade {i}</small><strong>{n}</strong><span>{name}</span></div>"
+                    f"<div><small>{tr('Grade')} {i}</small><strong>{n}</strong><span>{tr(name)}</span></div>"
                     for i, (name, n) in enumerate(
                         zip(
                             ("No DR", "Mild", "Moderate", "Severe", "Proliferative"),
@@ -2632,11 +2627,10 @@ def about():
         return
     if st.checkbox("I saved any records I need and want to clear this session."):
         if st.button("Clear session"):
-            S.clear()
+            ui.clear_session()
             st.rerun()
 
 
-@st.dialog("Privacy policy", icon=":material/shield:")
 def privacy():
     st.write(
         "RetinaAI is a student research demo. Use fictional records and authorized, "
@@ -2712,11 +2706,11 @@ def footer():
         key="footbar", horizontal=True, vertical_alignment="center", gap="small"
     ):
         st.html(
-            f'<div class="credits">© {date.today().year} RetinaAI V1.0 &nbsp;·&nbsp; Research use only</div>',
+            f'<div class="credits">© {date.today().year} RetinaAI V1.0 &nbsp;·&nbsp; {tr("Research use only")}</div>',
             width="content",
         )
         if st.button("Privacy policy", type="tertiary", key="privacy_notice"):
-            privacy()
+            st.dialog(tr("Privacy policy"), icon=":material/shield:")(privacy)()
         st.markdown(
             f"[Project home](https://24cs043-maker.github.io/Retina-Ai/) &nbsp; · &nbsp; [Documentation]({REPO}#readme) &nbsp; · &nbsp; [GitHub]({REPO}) "
             f"&nbsp; · &nbsp; [Report an issue]({REPO}/issues)",
@@ -2726,12 +2720,14 @@ def footer():
 
 def run():
     st.set_page_config(
-        page_title="RetinaAI V1.0 · Screening workspace",
+        page_title="RetinaAI V1.0 · " + tr("Screening workspace"),
         page_icon=":material/visibility:",
         layout="wide",
         initial_sidebar_state="collapsed",
     )
     st.html("<style>" + (ROOT / "web32.css").read_text() + "</style>")
+    if ui.locale() != "English":
+        st.html(ui.STYLE)
     ux.background()
     S.setdefault("db", {"patients": {}, "rows": []})
     routes = {}
@@ -2746,7 +2742,7 @@ def run():
     ]:
         routes[slug] = st.Page(
             fn,
-            title=name,
+            title=tr(name),
             icon=f":material/{icon}:",
             url_path=slug,
             default=slug == "Dashboard",
@@ -2756,7 +2752,7 @@ def run():
     if st.query_params.get("service") == "provision":
         provision()
         return
-    if page.title != "Patients":
+    if page.url_path != routes["Patients"].url_path:
         S.pop("pending37", None)
     top_bar(routes, page)
     casework.access()
@@ -2774,6 +2770,7 @@ def run():
     with st.container(
         key="quick42", horizontal=True, vertical_alignment="center", gap="small"
     ):
+        ui.picker()
         ux.workspace_bar()
         information_access()
     if S.get("replace42"):

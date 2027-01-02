@@ -6,7 +6,8 @@ import base64, io, secrets
 from pathlib import Path
 from PIL import Image, ImageOps, ImageFilter
 import pandas as pd
-import streamlit as st
+import ui_language as ui
+from ui_language import st
 import cloud_records as records
 import casework
 import patient_language as language
@@ -21,7 +22,7 @@ def locale():
 
 
 def hint(*keys):
-    if locale() != "English":
+    if locale() != "English" and keys[0] in ("urgent","upload"):
         st.caption(" · ".join(language.local(locale(), k) for k in keys))
 
 
@@ -106,7 +107,7 @@ def workspace_bar():
             S.pop("ending42", None)
             st.rerun()
         if b.button("Clear and end session"):
-            S.clear()
+            ui.clear_session()
             st.rerun()
         st.stop()
 

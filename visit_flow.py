@@ -2,7 +2,8 @@
 
 from datetime import date
 import hashlib
-import streamlit as st
+import ui_language as ui
+from ui_language import st, tr
 import cloud_records as records
 import demo_cases as demos
 import private_inference as ai
@@ -31,7 +32,7 @@ def progress():
         if S.get("patient32")
         else 1
     )
-    st.progress(stage / 4, text=f"Step {stage} of 4 · {STEPS[stage - 1]}")
+    st.progress(stage / 4, text=f"Step {stage}/4 · {STEPS[stage - 1]}" if ui.locale() != "English" else f"Step {stage} of 4 · {STEPS[stage - 1]}")
     if stage > 1:
         st.caption(" · ".join("✓ " + s for s in STEPS[: stage - 1]))
 
@@ -58,7 +59,7 @@ def resume():
         step = "Photographs"
     else:
         step = "Questions"
-    st.text(name + " · " + step)
+    st.text((tr(name) if demo else name) + " · " + tr(step))
     paused = step == "Paused for urgent symptoms"
     if paused:
         st.warning(
@@ -185,7 +186,7 @@ def photos(exam, sides):
                 del image
         item = saved.get(side)
         if item and item["visit"] == visit and item["source"] == source:
-            st.text(side + " eye · " + item["name"] + " · Technical checks passed")
+            st.text(tr(side + " eye") + " · " + item["name"] + " · " + tr("Technical checks passed"))
             st.button(
                 "Remove " + side.lower() + " photo",
                 key=slot + "remove",
@@ -218,7 +219,7 @@ def photos(exam, sides):
     if not problems and len(photos) != len(sides):
         missing = " and ".join(s.lower() for s in sides if s not in photos)
         st.caption(
-            f"{len(photos)} of {len(sides)} ready · Add the {missing} eye photograph to continue."
+            f"{len(photos)}/{len(sides)} · " + tr("Add a retinal photograph") + " · " + " / ".join(tr(side) for side in sides if side not in photos) if ui.locale() != "English" else f"{len(photos)} of {len(sides)} ready · Add the {missing} eye photograph to continue."
         )
     return photos, inputs
 

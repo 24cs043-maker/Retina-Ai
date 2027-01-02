@@ -1,7 +1,7 @@
 """Display aggregate research results. Candidate model files stay offline."""
 
 import json
-import streamlit as st
+from ui_language import st
 import pandas as pd
 
 
